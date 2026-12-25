@@ -1,0 +1,82 @@
+name: Playwright setup check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+
+      - name: Install the app
+        env:
+          CYPRESS_INSTALL_BINARY: "0"
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+        run: |
+          npm install -g yarn@1
+          yarn install --frozen-lockfile
+
+      - name: Create the Playwright check
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw/tests"
+          cd "$RUNNER_TEMP/pw"
+          npm init -y
+          npm install --save-exact @playwright/test@1.66.1
+          cat > playwright.config.ts <<'CONFIG'
+          import { defineConfig } from "@playwright/test";
+          export default defineConfig({
+            testDir: "./tests",
+            retries: 0,
+            workers: 1,
+            reporter: [["list"], ["html", { open: "never" }]],
+            use: { baseURL: "http://localhost:3000", browserName: "chromium" },
+          });
+          CONFIG
+          cat > tests/setup.spec.ts <<'TEST'
+          import { test, expect } from "@playwright/test";
+          import { writeFileSync, mkdirSync } from "node:fs";
+
+          test("a seeded user can sign in", async ({ page }) => {
+            mkdirSync("evidence", { recursive: true });
+            await page.goto("/signin");
+            await expect(page.getByRole("button", { name: "Sign In" })).toBeVisible();
+            writeFileSync("evidence/signin-snapshot.yml", await page.locator("body").ariaSnapshot());
+            await page.getByLabel("Username").fill("Heath93");
+            await page.getByLabel("Password").fill("s3cret");
+            await page.getByRole("button", { name: "Sign In" }).click();
+            await expect(page.getByText("@Heath93")).toBeVisible();
+            await page.screenshot({ path: "evidence/home.png" });
+          });
+          TEST
+
+      - name: Install the Playwright browser
+        working-directory: ${{ runner.temp }}/pw
+        run: npx playwright install --with-deps chromium
+
+      - name: Start the app
+        run: |
+          nohup yarn dev > "$RUNNER_TEMP/app.log" 2>&1 &
+          npx wait-on --timeout 120s http://localhost:3000 tcp:3001
+
+      - name: Run Playwright
+        working-directory: ${{ runner.temp }}/pw
+        run: npx playwright test
+
+      - name: Save the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup-check
+          path: |
+            ${{ runner.temp }}/pw/evidence
+            ${{ runner.temp }}/pw/playwright-report
+            ${{ runner.temp }}/app.log
