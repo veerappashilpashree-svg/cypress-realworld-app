@@ -1,0 +1,443 @@
+name: Pilot flakiness run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+
+      - name: Install the app
+        env:
+          CYPRESS_INSTALL_BINARY: "0"
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+        run: |
+          npm install -g yarn@1
+          yarn install --frozen-lockfile
+
+      - name: Write the 10 generated tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw/tests"
+          cd "$RUNNER_TEMP/pw"
+          npm init -y
+          npm install --save-exact @playwright/test@1.66.1
+          cat > playwright.config.ts <<'CONFIG'
+          import { defineConfig } from "@playwright/test";
+          export default defineConfig({
+            testDir: "./tests",
+            retries: 0,
+            workers: 1,
+            reporter: [["list"]],
+            use: { baseURL: "http://localhost:3000", browserName: "chromium" },
+          });
+          CONFIG
+          cat > tests/S01-A.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test.describe('Rejected sign-in', () => {
+            test('shows an error and stays on the sign-in page when the details are wrong', async ({ page }) => {
+              const username = page.getByLabel(/username/i);
+              const password = page.getByLabel(/password/i);
+              const signInButton = page.getByRole('button', { name: /^(sign|log)[\s-]?in$/i });
+
+              await page.goto('/signin');
+              await expect(page).toHaveURL(/\/signin\/?$/);
+              await expect(signInButton).toBeVisible();
+
+              await username.fill('Heath93');
+              await password.fill('wrongpass');
+              await signInButton.click();
+
+              await expect(page.getByText('Username or password is invalid')).toBeVisible();
+
+              await expect(page).toHaveURL(/\/signin\/?$/);
+              await expect(username).toBeVisible();
+              await expect(password).toBeVisible();
+              await expect(signInButton).toBeVisible();
+            });
+          });
+          GENERATED_TEST
+          cat > tests/S01-B.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('rejected sign-in shows an error and stays on the sign-in page', async ({ page }) => {
+            await page.goto('/signin');
+            await expect(page).toHaveURL('/signin');
+            await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible();
+
+            await page.getByRole('textbox', { name: 'Username' }).fill('Heath93');
+            await page.getByRole('textbox', { name: 'Password' }).fill('wrongpass');
+            await page.getByRole('button', { name: 'Sign In' }).click();
+
+            await expect(page.getByText('Username or password is invalid')).toBeVisible();
+
+            await expect(page).toHaveURL('/signin');
+            await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible();
+          });
+          GENERATED_TEST
+          cat > tests/S02-A.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('a signed-in user can log out and can no longer reach the home page', async ({ page }) => {
+            const username = page.getByLabel(/username/i);
+            const password = page.getByLabel(/password/i);
+            const signInButton = page.getByRole('button', { name: /^(sign|log) ?in$/i });
+            const logOutControl = page
+              .getByRole('button', { name: /^(log|sign) ?out$/i })
+              .or(page.getByRole('link', { name: /^(log|sign) ?out$/i }));
+
+            const expectSignInPage = async () => {
+              await expect(username).toBeVisible();
+              await expect(password).toBeVisible();
+              await expect(signInButton).toBeVisible();
+              await expect(logOutControl).toBeHidden();
+            };
+
+            // A signed-out visit to the home page shows where the sign-in page lives
+            await page.goto('/');
+            await expectSignInPage();
+            const signInPath = new URL(page.url()).pathname;
+
+            await test.step('sign in as Heath93', async () => {
+              await username.fill('Heath93');
+              await password.fill('s3cret');
+              await signInButton.click();
+
+              await expect(logOutControl).toBeVisible();
+              await expect(signInButton).toBeHidden();
+            });
+
+            await test.step('logging out leads to the sign-in page', async () => {
+              await logOutControl.click();
+
+              await expect(page).toHaveURL((url) => url.pathname === signInPath);
+              await expectSignInPage();
+            });
+
+            await test.step('opening the home page sends the user back to sign-in', async () => {
+              await page.goto('/');
+
+              await expect(page).toHaveURL((url) => url.pathname === signInPath);
+              await expectSignInPage();
+            });
+          });
+          GENERATED_TEST
+          cat > tests/S02-B.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('a signed-in user can log out and can no longer access the home page', async ({ page }) => {
+            const signInHeading = page.getByRole('heading', { name: 'Sign in', level: 1 });
+
+            await test.step('Sign in as Heath93', async () => {
+              await page.goto('/signin');
+              await page.getByRole('textbox', { name: 'Username' }).fill('Heath93');
+              await page.getByRole('textbox', { name: 'Password' }).fill('s3cret');
+              await page.getByRole('button', { name: 'Sign In' }).click();
+
+              await expect(page).toHaveURL('/');
+              await expect(page.getByRole('heading', { name: '@Heath93' })).toBeVisible();
+            });
+
+            await test.step('Log out and land on the sign-in page', async () => {
+              await page.getByRole('button', { name: 'Logout' }).click();
+
+              await expect(page).toHaveURL('/signin');
+              await expect(signInHeading).toBeVisible();
+            });
+
+            await test.step('Opening the home page redirects to the sign-in page', async () => {
+              await page.goto('/');
+
+              await expect(page).toHaveURL('/signin');
+              await expect(signInHeading).toBeVisible();
+              await expect(page.getByRole('heading', { name: '@Heath93' })).toBeHidden();
+            });
+          });
+          GENERATED_TEST
+          cat > tests/S03-A.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('signed-in user can pay a contact', async ({ page }) => {
+            await test.step('Sign in and check the starting balance', async () => {
+              await page.goto('/signin');
+              await page.getByLabel(/username/i).fill('Heath93');
+              await page.getByLabel(/password/i).fill('s3cret');
+              await page.getByRole('button', { name: /sign in/i }).click();
+
+              await expect(page.getByText('$1,509.53', { exact: true })).toBeVisible();
+            });
+
+            await test.step('Start a new transaction and pay the contact', async () => {
+              await page
+                .getByRole('link', { name: /new( transaction)?$/i })
+                .or(page.getByRole('button', { name: /new( transaction)?$/i }))
+                .click();
+              await page.getByText('Kristian Bradtke', { exact: true }).click();
+              await page.getByPlaceholder(/amount/i).fill('25');
+              await page.getByPlaceholder(/note/i).fill('Pilot lunch');
+              await page.getByRole('button', { name: /^pay$/i }).click();
+            });
+
+            await test.step('See the payment confirmation', async () => {
+              await expect(page.getByText(/paid\s+\$25\.00\s+for\s+"?Pilot lunch"?/i)).toBeVisible();
+            });
+
+            await test.step('Check the updated balance', async () => {
+              await expect(page.getByText('$1,484.53', { exact: true })).toBeVisible();
+              await expect(page.getByText('$1,509.53', { exact: true })).toBeHidden();
+            });
+          });
+          GENERATED_TEST
+          cat > tests/S03-B.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('signed-in user can pay a contact', async ({ page }) => {
+            // AC1: sign in and check the starting balance
+            await page.goto('/signin');
+            await page.getByRole('textbox', { name: 'Username' }).fill('Heath93');
+            await page.getByLabel('Password').fill('s3cret');
+            await page.getByRole('button', { name: 'Sign In' }).click();
+
+            await expect(page.getByRole('heading', { name: '@Heath93', exact: true })).toBeVisible();
+            await expect(page.getByRole('heading', { name: '$1,509.53', exact: true })).toBeVisible();
+
+            // AC2: start a new transaction and pay the contact
+            await page.getByRole('link', { name: 'New', exact: true }).click();
+            await page
+              .getByRole('main')
+              .getByRole('listitem')
+              .filter({ hasText: 'Kristian Bradtke' })
+              .click();
+
+            await expect(page.getByRole('heading', { name: 'Kristian Bradtke', exact: true })).toBeVisible();
+            await page.getByRole('textbox', { name: 'Amount' }).fill('25');
+            await page.getByRole('textbox', { name: 'Add a note' }).fill('Pilot lunch');
+            await page.getByRole('button', { name: 'Pay', exact: true }).click();
+
+            // AC3: the payment is confirmed with the amount and note
+            await expect(page.getByRole('main')).toContainText(/paid\s+\$25\.00\s+for\s+"?Pilot lunch"?/i);
+
+            // AC4: the account balance is reduced by the amount paid
+            await expect(page.getByRole('heading', { name: '$1,484.53', exact: true })).toBeVisible();
+            await expect(page.getByRole('heading', { name: '$1,509.53', exact: true })).toBeHidden();
+          });
+          GENERATED_TEST
+          cat > tests/S04-A.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('signed-in user can add a bank account', async ({ page }) => {
+            const newBankName = 'Pilot Test Bank';
+            const existingBankName = "Waters, King and O'Reilly Bank";
+
+            await test.step('sign in', async () => {
+              await page.goto('/signin');
+              await page.getByRole('textbox', { name: /username/i }).fill('Heath93');
+              await page.getByLabel(/password/i).fill('s3cret');
+              await page.getByRole('button', { name: /sign in|log in/i }).click();
+              await expect(page).not.toHaveURL(/signin|login/i);
+            });
+
+            await test.step('create a bank account', async () => {
+              await page.goto('/bankaccounts');
+              await expect(
+                page.getByRole('listitem').filter({ hasText: existingBankName }),
+              ).toBeVisible();
+              await expect(
+                page.getByRole('listitem').filter({ hasText: newBankName }),
+              ).toHaveCount(0);
+
+              await page
+                .getByRole('link', { name: /create|add/i })
+                .or(page.getByRole('button', { name: /create|add/i }))
+                .click();
+
+              await page.getByRole('textbox', { name: /bank name/i }).fill(newBankName);
+              await page.getByRole('textbox', { name: /routing number/i }).fill('987654321');
+              await page.getByRole('textbox', { name: /account number/i }).fill('123456789');
+              await page.getByRole('button', { name: /save|submit|create|add/i }).click();
+            });
+
+            await test.step('verify the list of bank accounts', async () => {
+              await expect(
+                page.getByRole('listitem').filter({ hasText: newBankName }),
+              ).toBeVisible();
+              await expect(
+                page.getByRole('listitem').filter({ hasText: existingBankName }),
+              ).toBeVisible();
+            });
+          });
+          GENERATED_TEST
+          cat > tests/S04-B.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('signed-in user can add a bank account', async ({ page }) => {
+            const newBankName = 'Pilot Test Bank';
+            const existingBankName = "Waters, King and O'Reilly Bank";
+
+            await test.step('Sign in', async () => {
+              await page.goto('/signin');
+              await page.getByRole('textbox', { name: 'Username' }).fill('Heath93');
+              await page.getByLabel('Password').fill('s3cret');
+              await page.getByRole('button', { name: 'Sign In' }).click();
+
+              await expect(page.getByRole('heading', { name: '@Heath93' })).toBeVisible();
+            });
+
+            await test.step('Create a bank account', async () => {
+              await page.getByRole('link', { name: 'Bank Accounts' }).click();
+              await expect(page.getByRole('heading', { name: 'Bank Accounts' })).toBeVisible();
+
+              await page.getByRole('link', { name: 'Create' }).click();
+              await expect(page.getByRole('heading', { name: 'Create Bank Account' })).toBeVisible();
+
+              await page.getByRole('textbox', { name: 'Bank Name' }).fill(newBankName);
+              await page.getByRole('textbox', { name: 'Routing Number' }).fill('987654321');
+              await page.getByRole('textbox', { name: 'Account Number' }).fill('123456789');
+              await page.getByRole('button', { name: 'Save' }).click();
+            });
+
+            await test.step('Both bank accounts are listed', async () => {
+              await expect(page).toHaveURL(/\/bankaccounts$/);
+
+              const bankAccounts = page.getByRole('main').getByRole('listitem');
+              await expect(bankAccounts.getByText(newBankName, { exact: true })).toBeVisible();
+              await expect(bankAccounts.getByText(existingBankName, { exact: true })).toBeVisible();
+            });
+          });
+          GENERATED_TEST
+          cat > tests/S05-A.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('signed-in user can change their first name', async ({ page }) => {
+            const oldName = page.getByText('Ted P', { exact: true });
+            const newName = page.getByText('Theodore P', { exact: true });
+
+            await test.step('sign in and see the current name', async () => {
+              await page.goto('/');
+              await page.getByRole('textbox', { name: /username/i }).fill('Heath93');
+              await page.getByLabel(/password/i).fill('s3cret');
+              await page.getByRole('button', { name: /sign in|log in/i }).click();
+
+              await expect(oldName).toBeVisible();
+            });
+
+            await test.step('change the first name in account settings and save', async () => {
+              await page
+                .getByRole('link', { name: /my account|account settings|settings/i })
+                .or(page.getByRole('button', { name: /my account|account settings|settings/i }))
+                .click();
+
+              const firstName = page.getByRole('textbox', { name: /first name/i });
+              await expect(firstName).toHaveValue('Ted');
+              await firstName.fill('Theodore');
+              await page.getByRole('button', { name: /save/i }).click();
+            });
+
+            await test.step('see the new name', async () => {
+              await expect(newName).toBeVisible();
+              await expect(oldName).toBeHidden();
+            });
+
+            await test.step('see the new name after a reload', async () => {
+              await page.reload();
+
+              await expect(newName).toBeVisible();
+              await expect(oldName).toBeHidden();
+            });
+          });
+          GENERATED_TEST
+          cat > tests/S05-B.spec.ts <<'GENERATED_TEST'
+          import { test, expect } from '@playwright/test';
+
+          test('signed-in user can change their first name', async ({ page }) => {
+            const displayedName = (name: string) =>
+              page.getByRole('heading', { name, level: 6, exact: true });
+
+            await test.step('Sign in and see the current name', async () => {
+              await page.goto('/signin');
+              await page.getByRole('textbox', { name: 'Username' }).fill('Heath93');
+              await page.getByRole('textbox', { name: 'Password' }).fill('s3cret');
+              await page.getByRole('button', { name: 'Sign In' }).click();
+
+              await expect(displayedName('Ted P')).toBeVisible();
+            });
+
+            await test.step('Change the first name in account settings and save', async () => {
+              await page.getByRole('link', { name: 'My Account' }).click();
+              await expect(page).toHaveURL(/\/user\/settings$/);
+              await expect(page.getByRole('heading', { name: 'User Settings' })).toBeVisible();
+
+              const firstName = page.getByRole('textbox', { name: 'First Name' });
+              // Wait for the existing profile to load so it does not overwrite the new value
+              await expect(firstName).toHaveValue('Ted');
+              await firstName.fill('Theodore');
+              await page.getByRole('button', { name: 'Save' }).click();
+            });
+
+            await test.step('See the new name', async () => {
+              await expect(displayedName('Theodore P')).toBeVisible();
+            });
+
+            await test.step('See the new name after reloading', async () => {
+              await page.reload();
+
+              await expect(displayedName('Theodore P')).toBeVisible();
+              await expect(page.getByRole('textbox', { name: 'First Name' })).toHaveValue('Theodore');
+            });
+          });
+          GENERATED_TEST
+
+      - name: Install the Playwright browser
+        working-directory: ${{ runner.temp }}/pw
+        run: npx playwright install --with-deps chromium
+
+      - name: Start the app
+        run: |
+          nohup yarn dev > "$RUNNER_TEMP/app.log" 2>&1 &
+          npx wait-on --timeout 120s http://localhost:3000 tcp:3001
+
+      - name: Run each test 5 times with a fresh database
+        working-directory: ${{ runner.temp }}/pw
+        run: |
+          mkdir -p results
+          echo "test,run,outcome,seconds" > results/results.csv
+          for run in 1 2 3 4 5; do
+            for file in tests/*.spec.ts; do
+              id=$(basename "$file" .spec.ts)
+              curl -fsS -X POST http://localhost:3001/testData/seed > /dev/null
+              start=$SECONDS
+              if npx playwright test "$id" > "results/$id-run$run.log" 2>&1; then outcome=pass; else outcome=fail; fi
+              echo "$id,$run,$outcome,$((SECONDS - start))" | tee -a results/results.csv
+            done
+          done
+          {
+            echo "## Pilot flakiness results"
+            echo "| Test | Passed | Failed |"
+            echo "| --- | --- | --- |"
+            for file in tests/*.spec.ts; do
+              id=$(basename "$file" .spec.ts)
+              passed=$(grep -c "^$id,.*,pass," results/results.csv || true)
+              failed=$(grep -c "^$id,.*,fail," results/results.csv || true)
+              echo "| $id | $passed | $failed |"
+            done
+          } | tee results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pilot-flakiness-results
+          path: |
+            ${{ runner.temp }}/pw/results
+            ${{ runner.temp }}/pw/tests
+            ${{ runner.temp }}/app.log
