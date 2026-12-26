@@ -1,0 +1,13 @@
+diff --git a/src/components/TransactionDetail.tsx b/src/components/TransactionDetail.tsx
+index 46484d7..55a4eb0 100644
+--- a/src/components/TransactionDetail.tsx
++++ b/src/components/TransactionDetail.tsx
+@@ -177,7 +177,7 @@ const TransactionDetail: React.FC<TransactionProps> = ({
+             <Grid item>
+               <IconButton
+                 color="primary"
+-                disabled={currentUserLikesTransaction(currentUser, transaction)}
++                disabled={currentUserLikesTransaction(currentUser, transaction) && false}
+                 onClick={() => transactionLike(transaction.id)}
+                 data-ref={`transaction-like-button-${transaction.id}`}
+                 size="large"

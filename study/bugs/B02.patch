@@ -1,0 +1,13 @@
+diff --git a/src/components/TransactionCreateStepThree.tsx b/src/components/TransactionCreateStepThree.tsx
+index aa28600..b199688 100644
+--- a/src/components/TransactionCreateStepThree.tsx
++++ b/src/components/TransactionCreateStepThree.tsx
+@@ -97,7 +97,7 @@ const TransactionCreateStepThree: React.FC<TransactionCreateStepThreeProps> = ({
+         <Grid container direction="row" justifyContent="center" alignItems="center">
+           <Grid item>
+             <Typography component="h2" variant="h6" color="primary" gutterBottom>
+-              {transactionDetails?.transactionType === "payment" ? "Sent " : "Asked for "}
++              {transactionDetails?.transactionType === "payment" ? "Sent " : "Sent "}
+               {transactionDetails?.amount &&
+                 formatAmount(parseInt(transactionDetails.amount, 10) * 100)}{" "}
+               for {transactionDetails?.description}

@@ -1,0 +1,13 @@
+diff --git a/src/components/TransactionDetail.tsx b/src/components/TransactionDetail.tsx
+index 46484d7..361fc3a 100644
+--- a/src/components/TransactionDetail.tsx
++++ b/src/components/TransactionDetail.tsx
+@@ -210,7 +210,7 @@ const TransactionDetail: React.FC<TransactionProps> = ({
+                       onClick={() =>
+                         transactionUpdate({
+                           id: transaction.id,
+-                          requestStatus: TransactionRequestStatus.rejected,
++                          requestStatus: TransactionRequestStatus.accepted,
+                         })
+                       }
+                       data-ref={`transaction-reject-request-${transaction.id}`}

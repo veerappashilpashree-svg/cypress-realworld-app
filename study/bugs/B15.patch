@@ -1,0 +1,13 @@
+diff --git a/backend/database.ts b/backend/database.ts
+index e5af2ac..eae97d1 100644
+--- a/backend/database.ts
++++ b/backend/database.ts
+@@ -674,7 +674,7 @@ export const createComments = (userId: string, transactionId: string, content: s
+   /* istanbul ignore next */
+   if (userId !== senderId || userId !== receiverId) {
+     createCommentNotification(senderId, transactionId, comment.id);
+-    createCommentNotification(receiverId, transactionId, comment.id);
++    createCommentNotification(senderId, transactionId, comment.id);
+   } else if (userId === senderId) {
+     createCommentNotification(senderId, transactionId, comment.id);
+   } else {

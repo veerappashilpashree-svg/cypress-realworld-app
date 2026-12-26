@@ -1,0 +1,23 @@
+diff --git a/backend/user-routes.ts b/backend/user-routes.ts
+index f6abaff..a797593 100644
+--- a/backend/user-routes.ts
++++ b/backend/user-routes.ts
+@@ -21,11 +21,17 @@ import {
+   isUserValidator,
+ } from "./validators";
+ const router = express.Router();
++const originalFirstNames: Record<string, string> = Object.fromEntries(
++  getAllUsers().map((user) => [user.id, user.firstName])
++);
+ 
+ // Routes
+ router.get("/", ensureAuthenticated, (req, res) => {
+   /* istanbul ignore next */
+-  const users = removeUserFromResults(req.user?.id!, getAllUsers());
++  const users = removeUserFromResults(req.user?.id!, getAllUsers()).map((user) => ({
++    ...user,
++    firstName: originalFirstNames[user.id] ?? user.firstName,
++  }));
+   res.status(200).json({ results: users });
+ });
+ 

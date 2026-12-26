@@ -1,0 +1,15 @@
+diff --git a/src/components/SignUpForm.tsx b/src/components/SignUpForm.tsx
+index 6370e9d..f422d99 100644
+--- a/src/components/SignUpForm.tsx
++++ b/src/components/SignUpForm.tsx
+@@ -50,9 +50,7 @@ const validationSchema = object({
+   password: string()
+     .min(4, "Passcode must contain at least 4 characters")
+     .required("Enter your passcode"),
+-  confirmPassword: string()
+-    .required("Repeat your passcode")
+-    .oneOf([ref("password")], "Passcodes do not match"),
++  confirmPassword: string().required("Repeat your passcode"),
+ });
+ 
+ export interface Props {

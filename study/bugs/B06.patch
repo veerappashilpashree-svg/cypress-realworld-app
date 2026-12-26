@@ -1,0 +1,13 @@
+diff --git a/src/components/TransactionCreateStepThree.tsx b/src/components/TransactionCreateStepThree.tsx
+index aa28600..63bc08a 100644
+--- a/src/components/TransactionCreateStepThree.tsx
++++ b/src/components/TransactionCreateStepThree.tsx
+@@ -131,7 +131,7 @@ const TransactionCreateStepThree: React.FC<TransactionCreateStepThreeProps> = ({
+               /* istanbul ignore next */
+               onClick={() => {
+                 sendCreateTransaction("RESET");
+-                history.push("/move-money");
++                history.push("/");
+               }}
+               data-ref="new-transaction-create-another-transaction"
+             >

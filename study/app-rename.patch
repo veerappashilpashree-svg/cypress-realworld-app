@@ -1,0 +1,1712 @@
+diff --git a/index.html b/index.html
+index 8baf496..8f85ef3 100644
+--- a/index.html
++++ b/index.html
+@@ -21,7 +21,7 @@
+       work correctly both with client-side routing and a non-root public URL.
+       Learn how to configure a non-root public URL by running `npm run build`.
+     -->
+-    <title>Cypress Real World App</title>
++    <title>Pocketly</title>
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/src/components/AlertBar.tsx b/src/components/AlertBar.tsx
+index 293d470..9b9be0e 100644
+--- a/src/components/AlertBar.tsx
++++ b/src/components/AlertBar.tsx
+@@ -31,7 +31,7 @@ const AlertBar: React.FC<Props> = ({ snackbarService }) => {
+       autoHideDuration={3000}
+     >
+       <Alert
+-        data-test={`alert-bar-${snackbarState?.context.severity}`}
++        data-ref={`alert-bar-${snackbarState?.context.severity}`}
+         elevation={6}
+         variant="filled"
+         severity={snackbarState?.context.severity}
+diff --git a/src/components/BankAccountForm.tsx b/src/components/BankAccountForm.tsx
+index aa67eb6..2b45d9e 100644
+--- a/src/components/BankAccountForm.tsx
++++ b/src/components/BankAccountForm.tsx
+@@ -9,12 +9,12 @@ import { useHistory } from "react-router";
+ const validationSchema = object({
+   bankName: string().min(5, "Must contain at least 5 characters").required("Enter a bank name"),
+   routingNumber: string()
+-    .length(9, "Must contain a valid routing number")
+-    .required("Enter a valid bank routing number"),
++    .length(9, "Must be a 9-digit branch code")
++    .required("Enter a branch code"),
+   accountNumber: string()
+     .min(9, "Must contain at least 9 digits")
+     .max(12, "Must contain no more than 12 digits")
+-    .required("Enter a valid bank account number"),
++    .required("Enter an account code"),
+ });
+ 
+ const PREFIX = "BankAccountForm";
+@@ -73,12 +73,12 @@ const BankAccountForm: React.FC<BankAccountFormProps> = ({
+         createBankAccount({ ...values, userId });
+ 
+         if (!onboarding) {
+-          history.push("/bankaccounts");
++          history.push("/linked-banks");
+         }
+       }}
+     >
+       {({ isValid, isSubmitting }) => (
+-        <Form className={classes.form} data-test="bankaccount-form">
++        <Form className={classes.form} data-ref="bankaccount-form">
+           <Field name="bankName">
+             {({ field, meta: { error, value, initialValue, touched } }: FieldProps) => (
+               <TextField
+@@ -88,8 +88,8 @@ const BankAccountForm: React.FC<BankAccountFormProps> = ({
+                 required
+                 id={"bankaccount-bankName-input"}
+                 type="text"
+-                placeholder="Bank Name"
+-                data-test={"bankaccount-bankName-input"}
++                placeholder="Name of bank"
++                data-ref={"bankaccount-bankName-input"}
+                 error={(touched || value !== initialValue) && Boolean(error)}
+                 helperText={touched || value !== initialValue ? error : ""}
+                 {...field}
+@@ -105,8 +105,8 @@ const BankAccountForm: React.FC<BankAccountFormProps> = ({
+                 required
+                 id={"bankaccount-routingNumber-input"}
+                 type="text"
+-                placeholder="Routing Number"
+-                data-test={"bankaccount-routingNumber-input"}
++                placeholder="Branch code"
++                data-ref={"bankaccount-routingNumber-input"}
+                 error={(touched || value !== initialValue) && Boolean(error)}
+                 helperText={touched || value !== initialValue ? error : ""}
+                 {...field}
+@@ -122,8 +122,8 @@ const BankAccountForm: React.FC<BankAccountFormProps> = ({
+                 required
+                 id={"bankaccount-accountNumber-input"}
+                 type="text"
+-                placeholder="Account Number"
+-                data-test={"bankaccount-accountNumber-input"}
++                placeholder="Your account code"
++                data-ref={"bankaccount-accountNumber-input"}
+                 error={(touched || value !== initialValue) && Boolean(error)}
+                 helperText={touched || value !== initialValue ? error : ""}
+                 {...field}
+@@ -144,10 +144,10 @@ const BankAccountForm: React.FC<BankAccountFormProps> = ({
+                 variant="contained"
+                 color="primary"
+                 className={classes.submit}
+-                data-test="bankaccount-submit"
++                data-ref="bankaccount-submit"
+                 disabled={!isValid || isSubmitting}
+               >
+-                Save
++                Link bank
+               </Button>
+             </Grid>
+           </Grid>
+diff --git a/src/components/BankAccountItem.tsx b/src/components/BankAccountItem.tsx
+index 98812c3..b2e7076 100644
+--- a/src/components/BankAccountItem.tsx
++++ b/src/components/BankAccountItem.tsx
+@@ -13,7 +13,7 @@ const BankAccountListItem: React.FC<BankAccountListItemProps> = ({
+   deleteBankAccount,
+ }) => {
+   return (
+-    <ListItem data-test={`bankaccount-list-item-${bankAccount.id}`}>
++    <ListItem data-ref={`bankaccount-list-item-${bankAccount.id}`}>
+       <Grid container direction="row" justifyContent="space-between" alignItems="flex-start">
+         <Grid item>
+           <Typography variant="body1" color="primary" gutterBottom>
+@@ -26,12 +26,12 @@ const BankAccountListItem: React.FC<BankAccountListItemProps> = ({
+               variant="contained"
+               color="secondary"
+               size="large"
+-              data-test="bankaccount-delete"
++              data-ref="bankaccount-delete"
+               onClick={() => {
+                 deleteBankAccount({ id: bankAccount.id });
+               }}
+             >
+-              Delete
++              Unlink
+             </Button>
+           </Grid>
+         )}
+diff --git a/src/components/BankAccountList.tsx b/src/components/BankAccountList.tsx
+index 25c0767..444f17e 100644
+--- a/src/components/BankAccountList.tsx
++++ b/src/components/BankAccountList.tsx
+@@ -14,7 +14,7 @@ const BankAccountList: React.FC<BankAccountListProps> = ({ bankAccounts, deleteB
+   return (
+     <>
+       {bankAccounts?.length > 0 ? (
+-        <List data-test="bankaccount-list">
++        <List data-ref="bankaccount-list">
+           {bankAccounts.map((bankAccount: BankAccount) => (
+             <BankAccountItem
+               key={bankAccount.id}
+@@ -24,7 +24,7 @@ const BankAccountList: React.FC<BankAccountListProps> = ({ bankAccounts, deleteB
+           ))}
+         </List>
+       ) : (
+-        <EmptyList entity="Bank Accounts" />
++        <EmptyList entity="Linked Banks" />
+       )}
+     </>
+   );
+diff --git a/src/components/CommentForm.tsx b/src/components/CommentForm.tsx
+index add5114..3fd135d 100644
+--- a/src/components/CommentForm.tsx
++++ b/src/components/CommentForm.tsx
+@@ -57,8 +57,8 @@ const CommentForm: React.FC<CommentFormProps> = ({ transactionId, transactionCom
+                   fullWidth
+                   id={`transaction-comment-input-${transactionId}`}
+                   type="text"
+-                  placeholder="Write a comment..."
+-                  inputProps={{ "data-test": `transaction-comment-input-${transactionId}` }}
++                  placeholder="Add a reply"
++                  inputProps={{ "data-ref": `transaction-comment-input-${transactionId}` }}
+                   error={meta.touched && Boolean(meta.error)}
+                   helperText={meta.touched ? meta.error : ""}
+                   {...field}
+diff --git a/src/components/CommentList.tsx b/src/components/CommentList.tsx
+index 0f49140..f4ca7eb 100644
+--- a/src/components/CommentList.tsx
++++ b/src/components/CommentList.tsx
+@@ -10,7 +10,7 @@ export interface CommentsListProps {
+ 
+ const CommentsList: React.FC<CommentsListProps> = ({ comments }) => {
+   return (
+-    <List data-test="comments-list">
++    <List data-ref="comments-list">
+       {comments &&
+         comments.map((comment: Comment) => <CommentListItem key={comment.id} comment={comment} />)}
+     </List>
+diff --git a/src/components/CommentListItem.tsx b/src/components/CommentListItem.tsx
+index f94b7f9..94a52bf 100644
+--- a/src/components/CommentListItem.tsx
++++ b/src/components/CommentListItem.tsx
+@@ -9,7 +9,7 @@ export interface CommentListItemProps {
+ 
+ const CommentListItem: React.FC<CommentListItemProps> = ({ comment }) => {
+   return (
+-    <ListItem data-test={`comment-list-item-${comment.id}`}>
++    <ListItem data-ref={`comment-list-item-${comment.id}`}>
+       <ListItemText primary={`${comment.content}`} />
+     </ListItem>
+   );
+diff --git a/src/components/EmptyList.tsx b/src/components/EmptyList.tsx
+index 59b46ce..fbf885b 100644
+--- a/src/components/EmptyList.tsx
++++ b/src/components/EmptyList.tsx
+@@ -25,14 +25,14 @@ const EmptyList: React.FC<{ entity: string; children?: React.ReactNode }> = ({
+         style={{ height: "100%", width: "100%" }}
+         spacing={2}
+       >
+-        <Grid item data-test="empty-list-header">
++        <Grid item data-ref="empty-list-header">
+           <Typography component="h2" variant="h6" color="primary" gutterBottom>
+             No {entity}
+           </Typography>
+         </Grid>
+         <Grid item>
+           <Box
+-            data-test="empty-list-children"
++            data-ref="empty-list-children"
+             display="flex"
+             width={300}
+             alignItems="center"
+diff --git a/src/components/Footer.tsx b/src/components/Footer.tsx
+index 562030f..744bfb1 100644
+--- a/src/components/Footer.tsx
++++ b/src/components/Footer.tsx
+@@ -1,29 +1,11 @@
+ import React from "react";
+ import { Container, Typography } from "@mui/material";
+ 
+-import CypressLogo from "../components/SvgCypressLogo";
+-
+ export default function Footer() {
+   return (
+     <Container maxWidth="sm" style={{ marginTop: 50 }}>
+       <Typography variant="body2" color="textSecondary" align="center">
+-        Built by
+-        <a
+-          style={{ textDecoration: "none" }}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          href="https://cypress.io"
+-        >
+-          <CypressLogo
+-            style={{
+-              marginTop: -2,
+-              marginLeft: 5,
+-              height: "20px",
+-              width: "55px",
+-              verticalAlign: "middle",
+-            }}
+-          />
+-        </a>
++        Pocketly demo
+       </Typography>
+     </Container>
+   );
+diff --git a/src/components/MainLayout.tsx b/src/components/MainLayout.tsx
+index 0371169..de73b31 100644
+--- a/src/components/MainLayout.tsx
++++ b/src/components/MainLayout.tsx
+@@ -107,7 +107,7 @@ const MainLayout: React.FC<Props> = ({ children, notificationsService, authServi
+         closeMobileDrawer={closeMobileDrawer}
+         authService={authService}
+       />
+-      <main className={classes.content} data-test="main">
++      <main className={classes.content} data-ref="main">
+         <div className={classes.appBarSpacer} />
+         <Container maxWidth="md" className={classes.container}>
+           <Grid container spacing={3}>
+diff --git a/src/components/NavBar.tsx b/src/components/NavBar.tsx
+index dff0a5e..887070c 100644
+--- a/src/components/NavBar.tsx
++++ b/src/components/NavBar.tsx
+@@ -130,14 +130,14 @@ const NavBar: React.FC<NavBarProps> = ({ drawerOpen, toggleDrawer, notifications
+     >
+       <Toolbar className={classes.toolbar}>
+         <IconButton
+-          data-test="sidenav-toggle"
++          data-ref="sidenav-toggle"
+           edge="start"
+           color="inherit"
+-          aria-label="open drawer"
++          aria-label="toggle menu"
+           onClick={() => toggleDrawer()}
+           size="large"
+         >
+-          <MenuIcon data-test="drawer-icon" />
++          <MenuIcon data-ref="drawer-icon" />
+         </IconButton>
+         <Typography
+           component="h1"
+@@ -145,7 +145,7 @@ const NavBar: React.FC<NavBarProps> = ({ drawerOpen, toggleDrawer, notifications
+           color="inherit"
+           noWrap
+           className={classes.title}
+-          data-test="app-name-logo"
++          data-ref="app-name-logo"
+         >
+           <Link
+             to="/"
+@@ -165,28 +165,28 @@ const NavBar: React.FC<NavBarProps> = ({ drawerOpen, toggleDrawer, notifications
+           variant="contained"
+           color="inherit"
+           component={RouterLink}
+-          to="/transaction/new"
+-          data-test="nav-top-new-transaction"
++          to="/move-money"
++          data-ref="nav-top-new-transaction"
+         >
+-          <AttachMoneyIcon /> New
++          <AttachMoneyIcon /> Move money
+         </Button>
+         <IconButton
+           color="inherit"
+           component={RouterLink}
+-          to="/notifications"
+-          data-test="nav-top-notifications-link"
++          to="/alerts"
++          data-ref="nav-top-notifications-link"
+           size="large"
+         >
+           <Badge
+             badgeContent={allNotifications ? allNotifications.length : undefined}
+-            data-test="nav-top-notifications-count"
++            data-ref="nav-top-notifications-count"
+             classes={{ badge: classes.customBadge }}
+           >
+             <NotificationsIcon />
+           </Badge>
+         </IconButton>
+       </Toolbar>
+-      {(match.pathname === "/" || RegExp("/(?:public|contacts|personal)").test(match.pathname)) && (
++      {(match.pathname === "/" || RegExp("/(?:everyone|circle|own)").test(match.pathname)) && (
+         <TransactionNavTabs />
+       )}
+     </StyledAppBar>
+diff --git a/src/components/NavDrawer.tsx b/src/components/NavDrawer.tsx
+index f4e359c..3f5ddc5 100644
+--- a/src/components/NavDrawer.tsx
++++ b/src/components/NavDrawer.tsx
+@@ -123,62 +123,62 @@ export const mainListItems = (
+       onClick={() => showTemporaryDrawer && toggleDrawer()}
+       component={RouterLink}
+       to="/"
+-      data-test="sidenav-home"
++      data-ref="sidenav-home"
+     >
+       <ListItemIcon>
+         <HomeIcon />
+       </ListItemIcon>
+-      <ListItemText primary="Home" />
++      <ListItemText primary="Activity" />
+     </ListItem>
+     <ListItem
+       button
+       // @ts-ignore
+       onClick={() => showTemporaryDrawer && toggleDrawer()}
+       component={RouterLink}
+-      to="/user/settings"
+-      data-test="sidenav-user-settings"
++      to="/profile"
++      data-ref="sidenav-user-settings"
+     >
+       <ListItemIcon>
+         <PersonIcon />
+       </ListItemIcon>
+-      <ListItemText primary="My Account" />
++      <ListItemText primary="Profile" />
+     </ListItem>
+     <ListItem
+       button
+       // @ts-ignore
+       onClick={() => showTemporaryDrawer && toggleDrawer()}
+       component={RouterLink}
+-      to="/bankaccounts"
+-      data-test="sidenav-bankaccounts"
++      to="/linked-banks"
++      data-ref="sidenav-bankaccounts"
+     >
+       <ListItemIcon>
+         <AccountBalanceIcon />
+       </ListItemIcon>
+-      <ListItemText primary="Bank Accounts" />
++      <ListItemText primary="Linked banks" />
+     </ListItem>
+     <ListItem
+       button
+       // @ts-ignore
+       onClick={() => showTemporaryDrawer && toggleDrawer()}
+       component={RouterLink}
+-      to="/notifications"
+-      data-test="sidenav-notifications"
++      to="/alerts"
++      data-ref="sidenav-notifications"
+     >
+       <ListItemIcon>
+         <NotificationsIcon />
+       </ListItemIcon>
+-      <ListItemText primary="Notifications" />
++      <ListItemText primary="Alerts" />
+     </ListItem>
+   </div>
+ );
+ 
+ export const secondaryListItems = (signOutPending: Function) => (
+   <div>
+-    <ListItem button onClick={() => signOutPending()} data-test="sidenav-signout">
++    <ListItem button onClick={() => signOutPending()} data-ref="sidenav-signout">
+       <ListItemIcon>
+         <LogoutIcon />
+       </ListItemIcon>
+-      <ListItemText primary="Logout" />
++      <ListItemText primary="Leave" />
+     </ListItem>
+   </div>
+ );
+@@ -205,7 +205,7 @@ const NavDrawer: React.FC<Props> = ({
+ 
+   return (
+     <StyledDrawer
+-      data-test="sidenav"
++      data-ref="sidenav"
+       variant={showTemporaryDrawer ? "temporary" : "persistent"}
+       classes={{
+         paper: clsx(classes.drawerPaper, !drawerOpen && classes.drawerPaperClose),
+@@ -235,18 +235,14 @@ const NavDrawer: React.FC<Props> = ({
+         <Grid item>
+           {currentUser && (
+             <>
+-              <Typography
+-                variant="subtitle1"
+-                color="textPrimary"
+-                data-test="sidenav-user-full-name"
+-              >
++              <Typography variant="subtitle1" color="textPrimary" data-ref="sidenav-user-full-name">
+                 {currentUser.firstName} {head(currentUser.lastName)}
+               </Typography>
+               <Typography
+                 variant="subtitle2"
+                 color="inherit"
+                 gutterBottom
+-                data-test="sidenav-username"
++                data-ref="sidenav-username"
+               >
+                 @{currentUser.username}
+               </Typography>
+@@ -269,12 +265,12 @@ const NavDrawer: React.FC<Props> = ({
+                 variant="h6"
+                 color="textPrimary"
+                 className={classes.amount}
+-                data-test="sidenav-user-balance"
++                data-ref="sidenav-user-balance"
+               >
+                 {currentUser.balance ? formatAmount(currentUser.balance) : formatAmount(0)}
+               </Typography>
+               <Typography variant="subtitle2" color="inherit" gutterBottom>
+-                Account Balance
++                Available funds
+               </Typography>
+             </>
+           )}
+diff --git a/src/components/NotificationList.tsx b/src/components/NotificationList.tsx
+index 333fde3..fd94981 100644
+--- a/src/components/NotificationList.tsx
++++ b/src/components/NotificationList.tsx
+@@ -18,7 +18,7 @@ const NotificationsList: React.FC<NotificationsListProps> = ({
+   return (
+     <>
+       {notifications?.length > 0 ? (
+-        <List data-test="notifications-list">
++        <List data-ref="notifications-list">
+           {notifications.map((notification: NotificationResponseItem) => (
+             <NotificationListItem
+               key={notification.id}
+diff --git a/src/components/NotificationListItem.tsx b/src/components/NotificationListItem.tsx
+index 9d3da62..76b132b 100644
+--- a/src/components/NotificationListItem.tsx
++++ b/src/components/NotificationListItem.tsx
+@@ -71,34 +71,34 @@ const NotificationListItem: React.FC<NotificationListItemProps> = ({
+ 
+   if (isCommentNotification(notification)) {
+     listItemIcon = <CommentIcon />;
+-    listItemText = `${notification.userFullName} commented on a transaction.`;
++    listItemText = `${notification.userFullName} replied to an entry.`;
+   }
+ 
+   if (isLikeNotification(notification)) {
+     listItemIcon = <LikeIcon />;
+-    listItemText = `${notification.userFullName} liked a transaction.`;
++    listItemText = `${notification.userFullName} cheered an entry.`;
+   }
+ 
+   if (isPaymentNotification(notification)) {
+     if (isPaymentRequestedNotification(notification)) {
+       listItemIcon = <PaymentIcon className={classes.red} />;
+-      listItemText = `${notification.userFullName} requested payment.`;
++      listItemText = `${notification.userFullName} asked for money.`;
+     } else if (isPaymentReceivedNotification(notification)) {
+       listItemIcon = <MonetizationOnIcon className={classes.green} />;
+-      listItemText = `${notification.userFullName} received payment.`;
++      listItemText = `${notification.userFullName} received money.`;
+     }
+   }
+ 
+   return (
+-    <StyledListItem data-test={`notification-list-item-${notification.id}`}>
++    <StyledListItem data-ref={`notification-list-item-${notification.id}`}>
+       <ListItemIcon>{listItemIcon!}</ListItemIcon>
+       <ListItemText primary={listItemText} />
+       {xsBreakpoint && (
+         <IconButton
+-          aria-label="mark as read"
++          aria-label="clear alert"
+           color="primary"
+           onClick={() => updateNotification({ id: notification.id, isRead: true })}
+-          data-test={`notification-mark-read-${notification.id}`}
++          data-ref={`notification-mark-read-${notification.id}`}
+           size="large"
+         >
+           <CheckIcon />
+@@ -109,9 +109,9 @@ const NotificationListItem: React.FC<NotificationListItemProps> = ({
+           color="primary"
+           size="small"
+           onClick={() => updateNotification({ id: notification.id, isRead: true })}
+-          data-test={`notification-mark-read-${notification.id}`}
++          data-ref={`notification-mark-read-${notification.id}`}
+         >
+-          Dismiss
++          Clear
+         </Button>
+       )}
+     </StyledListItem>
+diff --git a/src/components/PrivateRoute.tsx b/src/components/PrivateRoute.tsx
+index 91c25f7..d07c267 100644
+--- a/src/components/PrivateRoute.tsx
++++ b/src/components/PrivateRoute.tsx
+@@ -16,7 +16,7 @@ function PrivateRoute({ isLoggedIn, children, ...rest }: IPrivateRouteProps) {
+           /* istanbul ignore next */
+           <Redirect
+             to={{
+-              pathname: "/signin",
++              pathname: "/welcome",
+               state: { from: location },
+             }}
+           />
+diff --git a/src/components/SignInForm.tsx b/src/components/SignInForm.tsx
+index 95a99f4..f368442 100644
+--- a/src/components/SignInForm.tsx
++++ b/src/components/SignInForm.tsx
+@@ -24,10 +24,10 @@ import { AuthMachineContext, AuthMachineEvents, AuthMachineSchema } from "../mac
+ import { Alert } from "@mui/material";
+ 
+ const validationSchema = object({
+-  username: string().required("Username is required"),
++  username: string().required("Member name is required"),
+   password: string()
+-    .min(4, "Password must contain at least 4 characters")
+-    .required("Enter your password"),
++    .min(4, "Passcode must contain at least 4 characters")
++    .required("Enter your passcode"),
+ });
+ 
+ const PREFIX = "SignInForm";
+@@ -85,7 +85,7 @@ const SignInForm: React.FC<Props> = ({ authService }) => {
+       <CssBaseline />
+       <div className={classes.paper}>
+         {authState.context?.message && (
+-          <Alert data-test="signin-error" severity="error" className={classes.alertMessage}>
++          <Alert data-ref="signin-error" severity="error" className={classes.alertMessage}>
+             {authState.context.message}
+           </Alert>
+         )}
+@@ -93,7 +93,7 @@ const SignInForm: React.FC<Props> = ({ authService }) => {
+           <RWALogo className={classes.logo} />
+         </div>
+         <Typography component="h1" variant="h5">
+-          Sign in
++          Welcome back
+         </Typography>
+         <Formik
+           initialValues={initialValues}
+@@ -113,10 +113,10 @@ const SignInForm: React.FC<Props> = ({ authService }) => {
+                     margin="normal"
+                     fullWidth
+                     id="username"
+-                    label="Username"
++                    label="Member name"
+                     type="text"
+                     autoFocus
+-                    data-test="signin-username"
++                    data-ref="signin-username"
+                     error={(touched || value !== initialValue) && Boolean(error)}
+                     helperText={touched || value !== initialValue ? error : ""}
+                     {...field}
+@@ -129,10 +129,10 @@ const SignInForm: React.FC<Props> = ({ authService }) => {
+                     variant="outlined"
+                     margin="normal"
+                     fullWidth
+-                    label="Password"
++                    label="Passcode"
+                     type="password"
+                     id="password"
+-                    data-test="signin-password"
++                    data-ref="signin-password"
+                     error={touched && value !== initialValue && Boolean(error)}
+                     helperText={touched && value !== initialValue && touched ? error : ""}
+                     {...field}
+@@ -143,11 +143,11 @@ const SignInForm: React.FC<Props> = ({ authService }) => {
+                 control={
+                   <Field name={"remember"}>
+                     {({ field }: FieldProps) => {
+-                      return <Checkbox color="primary" data-test="signin-remember-me" {...field} />;
++                      return <Checkbox color="primary" data-ref="signin-remember-me" {...field} />;
+                     }}
+                   </Field>
+                 }
+-                label="Remember me"
++                label="Keep me here"
+               />
+               <Button
+                 type="submit"
+@@ -155,18 +155,18 @@ const SignInForm: React.FC<Props> = ({ authService }) => {
+                 variant="contained"
+                 color="primary"
+                 className={classes.submit}
+-                data-test="signin-submit"
++                data-ref="signin-submit"
+                 disabled={!isValid || isSubmitting}
+               >
+-                Sign In
++                Enter
+               </Button>
+               <Grid container>
+                 <Grid item xs>
+                   {/*<Link to="/forgotpassword">Forgot password?</Link>*/}
+                 </Grid>
+                 <Grid item>
+-                  <Link data-test="signup" to="/signup">
+-                    {"Don't have an account? Sign Up"}
++                  <Link data-ref="signup" to="/join">
++                    {"New here? Join us"}
+                   </Link>
+                 </Grid>
+               </Grid>
+diff --git a/src/components/SignUpForm.tsx b/src/components/SignUpForm.tsx
+index ef78e77..6370e9d 100644
+--- a/src/components/SignUpForm.tsx
++++ b/src/components/SignUpForm.tsx
+@@ -44,15 +44,15 @@ const StyledContainer = styled(Container)(({ theme }) => ({
+ })) as typeof Container;
+ 
+ const validationSchema = object({
+-  firstName: string().required("First Name is required"),
+-  lastName: string().required("Last Name is required"),
+-  username: string().required("Username is required"),
++  firstName: string().required("Given name is required"),
++  lastName: string().required("Family name is required"),
++  username: string().required("Member name is required"),
+   password: string()
+-    .min(4, "Password must contain at least 4 characters")
+-    .required("Enter your password"),
++    .min(4, "Passcode must contain at least 4 characters")
++    .required("Enter your passcode"),
+   confirmPassword: string()
+-    .required("Confirm your password")
+-    .oneOf([ref("password")], "Password does not match"),
++    .required("Repeat your passcode")
++    .oneOf([ref("password")], "Passcodes do not match"),
+ });
+ 
+ export interface Props {
+@@ -78,8 +78,8 @@ const SignUpForm: React.FC<Props> = ({ authService }) => {
+         <div>
+           <RWALogo className={classes.logo} />
+         </div>
+-        <Typography component="h1" variant="h5" data-test="signup-title">
+-          Sign Up
++        <Typography component="h1" variant="h5" data-ref="signup-title">
++          Join us
+         </Typography>
+         <Formik
+           initialValues={initialValues}
+@@ -100,10 +100,10 @@ const SignUpForm: React.FC<Props> = ({ authService }) => {
+                     required
+                     fullWidth
+                     id="firstName"
+-                    label="First Name"
++                    label="Given name"
+                     type="text"
+                     autoFocus
+-                    data-test="signup-first-name"
++                    data-ref="signup-first-name"
+                     error={(touched || value !== initialValue) && Boolean(error)}
+                     helperText={touched || value !== initialValue ? error : ""}
+                     {...field}
+@@ -118,9 +118,9 @@ const SignUpForm: React.FC<Props> = ({ authService }) => {
+                     required
+                     fullWidth
+                     id="lastName"
+-                    label="Last Name"
++                    label="Family name"
+                     type="text"
+-                    data-test="signup-last-name"
++                    data-ref="signup-last-name"
+                     error={(touched || value !== initialValue) && Boolean(error)}
+                     helperText={touched || value !== initialValue ? error : ""}
+                     {...field}
+@@ -135,9 +135,9 @@ const SignUpForm: React.FC<Props> = ({ authService }) => {
+                     required
+                     fullWidth
+                     id="username"
+-                    label="Username"
++                    label="Member name"
+                     type="text"
+-                    data-test="signup-username"
++                    data-ref="signup-username"
+                     error={(touched || value !== initialValue) && Boolean(error)}
+                     helperText={touched || value !== initialValue ? error : ""}
+                     {...field}
+@@ -151,10 +151,10 @@ const SignUpForm: React.FC<Props> = ({ authService }) => {
+                     margin="normal"
+                     required
+                     fullWidth
+-                    label="Password"
++                    label="Passcode"
+                     type="password"
+                     id="password"
+-                    data-test="signup-password"
++                    data-ref="signup-password"
+                     error={(touched || value !== initialValue) && Boolean(error)}
+                     helperText={touched || value !== initialValue ? error : ""}
+                     {...field}
+@@ -168,9 +168,9 @@ const SignUpForm: React.FC<Props> = ({ authService }) => {
+                     margin="normal"
+                     required
+                     fullWidth
+-                    label="Confirm Password"
++                    label="Repeat passcode"
+                     id="confirmPassword"
+-                    data-test="signup-confirmPassword"
++                    data-ref="signup-confirmPassword"
+                     type="password"
+                     error={(touched || value !== initialValue) && Boolean(error)}
+                     helperText={touched || value !== initialValue ? error : ""}
+@@ -184,14 +184,14 @@ const SignUpForm: React.FC<Props> = ({ authService }) => {
+                 variant="contained"
+                 color="primary"
+                 className={classes.submit}
+-                data-test="signup-submit"
++                data-ref="signup-submit"
+                 disabled={!isValid || isSubmitting}
+               >
+-                Sign Up
++                Join
+               </Button>
+               <Grid container>
+                 <Grid item>
+-                  <Link to="/signin">{"Have an account? Sign In"}</Link>
++                  <Link to="/welcome">{"Already a member? Come in"}</Link>
+                 </Grid>
+               </Grid>
+             </Form>
+diff --git a/src/components/SkeletonList.tsx b/src/components/SkeletonList.tsx
+index 3463e7e..e4e8e23 100644
+--- a/src/components/SkeletonList.tsx
++++ b/src/components/SkeletonList.tsx
+@@ -18,7 +18,7 @@ const Root = styled("div")(({ theme }) => ({
+ 
+ const ListSkeleton = () => {
+   return (
+-    <Root className={classes.root} data-test="list-skeleton">
++    <Root className={classes.root} data-ref="list-skeleton">
+       <br />
+       <Skeleton />
+       <Skeleton animation={false} />
+diff --git a/src/components/SvgRwaIconLogo.tsx b/src/components/SvgRwaIconLogo.tsx
+index 37fa296..073f11b 100644
+--- a/src/components/SvgRwaIconLogo.tsx
++++ b/src/components/SvgRwaIconLogo.tsx
+@@ -3,17 +3,15 @@ import * as React from "react";
+ function SvgRwaIconLogo(props: any) {
+   return (
+     <svg
+-      width="47px"
+-      height="47px"
+-      viewBox="0 0 47 47"
++      width="120px"
++      height="28px"
++      viewBox="0 0 120 28"
+       xmlns="http://www.w3.org/2000/svg"
+       {...props}
+     >
+-      <path
+-        d="M42.073 12.133c-.802-.357-1.713-.51-2.682-.473l-9.832.384c-.901.112-1.527.94-1.385 1.831.14.874.966 1.477 1.845 1.346l9.514-.357c.555-.02.957.068 1.237.192.42.186.603.409.717.777.116.37.12.936-.174 1.662l-3.843 9.51c-.782 1.937-3.782 4.168-6 4.251l-8.053.301c-.901.112-1.527.94-1.385 1.832.14.874.966 1.477 1.845 1.346l7.735-.274c3.881-.145 7.486-2.851 8.857-6.244l3.842-9.51c.514-1.273.635-2.6.258-3.806-.374-1.203-1.293-2.234-2.496-2.768zM23.68 13.33a1.66 1.66 0 00-.93-.147l-7.688.173c-3.859.094-7.416 2.67-8.74 5.945l-3.707 9.177c-.662 1.638-.61 3.417.344 4.798.951 1.383 2.715 2.145 4.644 2.099l9.772-.253c.894-.098 1.507-.894 1.355-1.76-.15-.849-.979-1.443-1.852-1.327l-9.456.23c-1.103.026-1.556-.293-1.806-.655-.25-.362-.38-.987-.002-1.92l3.708-9.178c.754-1.866 3.714-3.993 5.921-4.046l8.005-.195c.894-.098 1.507-.894 1.355-1.76a1.63 1.63 0 00-.921-1.181h-.002zm2.52 2.093c-.811-.315-1.718.071-2.027.862l-.186.462c-1.183.164-2.3.756-3.06 1.753-1.54 2.018-1.095 4.956.985 6.505.714.531.858 1.476.33 2.167-.53.692-1.488.815-2.202.285l-.635-.47c-.691-.527-1.675-.412-2.202.255-.537.682-.416 1.642.328 2.197l.635.47v.001c.13.096.264.186.402.269-.26.76.117 1.609.888 1.933.82.344 1.755-.037 2.07-.844l.185-.457c1.184-.163 2.3-.76 3.062-1.758 1.54-2.017 1.094-4.955-.986-6.504-.714-.531-.858-1.475-.33-2.167.53-.691 1.489-.816 2.203-.286l.634.47c.692.527 1.677.412 2.204-.255.537-.681.388-1.675-.33-2.197l-.632-.47c-.13-.097-.27-.175-.408-.257.275-.78-.127-1.652-.927-1.964z"
+-        fill="currentColor"
+-        fillRule="evenodd"
+-      />
++      <text x="0" y="21" fontSize="20" fontWeight="bold" fill="currentColor">
++        Pocketly
++      </text>
+     </svg>
+   );
+ }
+diff --git a/src/components/SvgRwaLogo.tsx b/src/components/SvgRwaLogo.tsx
+index 0e4d5a6..5ffe287 100644
+--- a/src/components/SvgRwaLogo.tsx
++++ b/src/components/SvgRwaLogo.tsx
+@@ -3,19 +3,15 @@ import * as React from "react";
+ function SvgRwaLogo(props: any) {
+   return (
+     <svg
+-      width="235px"
++      width="120px"
+       height="28px"
+-      viewBox="0 0 235 28"
++      viewBox="0 0 120 28"
+       xmlns="http://www.w3.org/2000/svg"
+       {...props}
+     >
+-      <g fill="currentColor" fillRule="evenodd">
+-        <path
+-          d="M54.666 22l1.271-7.287h3.254L61.543 22h4.265v-.219l-2.803-8.08C65.731 12.635 67.19 10.734 67.38 8c.137-1.85-.39-3.295-1.579-4.334-1.19-1.039-2.887-1.559-5.092-1.559l-6.59-.013L50.659 22h4.007zm4.826-10.582l-2.98-.027 1.038-5.975 3.418.014c.894.036 1.545.305 1.955.806.41.502.552 1.194.424 2.078-.137.948-.549 1.698-1.237 2.25-.688.55-1.561.836-2.618.854zM74.68 22.273a7.869 7.869 0 003.377-.676c1.048-.47 1.85-1.124 2.406-1.962L78.7 17.447c-1.057 1.121-2.288 1.664-3.692 1.627-.865-.018-1.55-.314-2.05-.888-.502-.575-.734-1.34-.698-2.297h9.065l.219-1.682c.237-2.087-.135-3.812-1.115-5.175-.98-1.362-2.422-2.062-4.327-2.098-1.34-.037-2.561.27-3.664.922-1.103.652-2.005 1.58-2.707 2.783a9.563 9.563 0 00-1.258 3.965l-.04.546c-.11 1.313.081 2.514.573 3.603a5.76 5.76 0 002.236 2.57c.998.625 2.144.941 3.438.95zm3.158-9.064h-5.304c.437-1.148.932-1.955 1.483-2.42a2.74 2.74 0 011.894-.67c.547.01.998.162 1.353.458.356.296.579.709.67 1.237.046.329.041.675-.013 1.04l-.083.355zm9.037 9.064c1.403.037 2.661-.5 3.773-1.613-.018.52.032.966.15 1.34h3.788l.013-.26c-.173-.446-.25-.993-.232-1.64l.068-.875 1.135-7.082c.155-1.513-.242-2.75-1.19-3.712-.947-.962-2.26-1.46-3.937-1.497-1.814-.019-3.338.412-4.573 1.292-1.235.88-1.885 2.025-1.948 3.438l3.869-.014c.118-.592.387-1.046.806-1.36.42-.314.93-.463 1.532-.444.455.009.822.134 1.1.376.278.241.44.576.486 1.005.027.273.013.56-.041.86l-.192.89-1.805-.028c-2.169 0-3.898.43-5.188 1.292-1.29.862-1.967 2.099-2.03 3.712-.055 1.212.344 2.23 1.196 3.056.852.825 1.925 1.246 3.22 1.264zm1.177-2.993h-.22c-.483-.01-.864-.158-1.142-.445-.278-.287-.38-.677-.308-1.169.055-.437.196-.807.424-1.107.63-.83 1.655-1.263 3.076-1.3l1.34.014-.478 2.557c-.83 1.003-1.8 1.486-2.912 1.45h.22zM100.778 22l3.637-21h-3.87l-3.65 21h3.883zm17.197 0l5.21-13.262L124.236 22h4.033l7.397-19.906h-4.088l-4.799 14.123-.943-14.123h-3.405l-5.359 14.054-.396-14.054h-3.91L113.941 22h4.033zm22.38.273c2.097.037 3.858-.672 5.285-2.126 1.426-1.453 2.244-3.356 2.454-5.708.127-1.394-.03-2.663-.472-3.807-.442-1.144-1.135-2.042-2.078-2.694-.943-.651-2.067-.986-3.37-1.004-2.06-.055-3.801.638-5.223 2.078-1.422 1.44-2.251 3.381-2.488 5.824-.128 1.376.032 2.634.478 3.773.447 1.14 1.14 2.03 2.078 2.673.94.643 2.051.973 3.336.991zm.398-3.171h-.206c-.711-.019-1.263-.28-1.654-.787-.392-.505-.597-1.196-.616-2.07-.054-1.888.262-3.39.95-4.506.689-1.116 1.607-1.656 2.755-1.62.72.018 1.274.29 1.661.814.388.524.6 1.223.636 2.098.046 1.832-.269 3.311-.943 4.437-.675 1.125-1.604 1.67-2.79 1.634h.207zM152.823 22l1.71-9.68c.801-1.066 1.89-1.581 3.267-1.545.337 0 .77.046 1.299.137l.492-3.814c-.51-.128-.957-.192-1.34-.192-1.367 0-2.516.698-3.445 2.092l.355-1.805-3.623.014L148.968 22h3.855zm10.034 0l3.637-21h-3.869l-3.65 21h3.882zm8.312.287c1.468.037 2.753-.588 3.856-1.873l-.22 1.586h3.446l3.637-21h-3.87l-1.449 7.574c-.847-1.066-1.96-1.618-3.335-1.654-1.112-.027-2.122.237-3.029.793s-1.672 1.408-2.297 2.557c-.624 1.148-1.046 2.479-1.264 3.992l-.082.615a11.206 11.206 0 00-.041 1.668c.036 1.094.243 2.085.622 2.974.378.888.913 1.57 1.606 2.044.693.473 1.5.715 2.42.724zm1.337-3.21l-.202-.003c-1.203-.027-1.85-.843-1.942-2.447-.027-.474-.004-1.057.069-1.75.228-1.686.654-2.905 1.278-3.657.624-.752 1.406-1.115 2.345-1.087 1.066.045 1.777.556 2.133 1.531l-1.053 5.879c-.802 1.066-1.746 1.577-2.83 1.531l.202.002zM190.718 22l2.05-4.102h6.946l.629 4.102h4.088l-3.787-19.906h-3.705L186.302 22h4.416zm8.49-7.424h-4.799l3.678-7.41 1.121 7.41zm8.954 13.111l1.354-7c.83 1.03 1.96 1.564 3.39 1.6a5.352 5.352 0 003.063-.834c.92-.583 1.69-1.476 2.31-2.68.62-1.203 1.026-2.579 1.217-4.128.073-.766.1-1.431.082-1.997-.054-1.74-.483-3.119-1.285-4.135-.802-1.017-1.927-1.543-3.377-1.58-1.449-.036-2.707.547-3.773 1.75l.26-1.49-3.555.014-3.541 20.48h3.855zm4.109-8.6h-.212c-1.112-.036-1.837-.514-2.174-1.435l1.108-6.097c.729-.985 1.654-1.459 2.775-1.422.656.018 1.155.287 1.497.806.342.52.504 1.222.485 2.106l-.082 1.312c-.237 1.687-.665 2.903-1.285 3.65-.62.748-1.394 1.108-2.324 1.08h.212zm11.08 8.6l1.353-7c.83 1.03 1.96 1.564 3.391 1.6a5.352 5.352 0 003.063-.834c.92-.583 1.69-1.476 2.31-2.68.62-1.203 1.026-2.579 1.217-4.128.073-.766.1-1.431.082-1.997-.055-1.74-.483-3.119-1.285-4.135-.802-1.017-1.928-1.543-3.377-1.58-1.45-.036-2.707.547-3.774 1.75l.26-1.49-3.554.014-3.541 20.48h3.855zm4.108-8.6h-.212c-1.112-.036-1.836-.514-2.173-1.435l1.107-6.097c.73-.985 1.654-1.459 2.775-1.422.657.018 1.156.287 1.498.806.341.52.503 1.222.485 2.106l-.082 1.312c-.237 1.687-.666 2.903-1.285 3.65-.62.748-1.395 1.108-2.325 1.08h.212z"
+-          fillRule="nonzero"
+-        />
+-        <path d="M40.073 1.133C39.27.776 38.36.623 37.39.66l-9.832.384c-.901.112-1.527.94-1.385 1.831.14.874.966 1.477 1.845 1.346l9.514-.357c.555-.02.957.068 1.237.192.42.186.603.409.717.777.116.37.12.936-.174 1.662l-3.843 9.51c-.782 1.937-3.782 4.168-6 4.251l-8.053.301c-.901.112-1.527.94-1.385 1.832.14.874.966 1.477 1.845 1.346l7.735-.274c3.881-.145 7.486-2.851 8.857-6.244l3.842-9.51c.514-1.273.635-2.6.258-3.806-.374-1.203-1.293-2.234-2.496-2.768zM21.68 2.33a1.66 1.66 0 00-.93-.147l-7.688.173c-3.859.094-7.416 2.67-8.74 5.945L.615 17.478c-.662 1.638-.61 3.417.344 4.798.951 1.383 2.715 2.145 4.644 2.099l9.772-.253c.894-.098 1.507-.894 1.355-1.76-.15-.849-.979-1.443-1.852-1.327l-9.456.23c-1.103.026-1.556-.293-1.806-.655-.25-.362-.38-.987-.002-1.92l3.708-9.178c.754-1.866 3.714-3.993 5.921-4.046l8.005-.195c.894-.098 1.507-.894 1.355-1.76a1.63 1.63 0 00-.921-1.181h-.002zm2.52 2.093c-.811-.315-1.718.071-2.027.862l-.186.462c-1.183.164-2.3.756-3.06 1.753-1.54 2.018-1.095 4.956.985 6.505.714.531.858 1.476.33 2.167-.53.692-1.488.815-2.202.285l-.635-.47c-.691-.527-1.675-.412-2.202.255-.537.682-.416 1.642.328 2.197l.635.47v.001c.13.096.264.186.402.269-.26.76.117 1.609.888 1.933.82.344 1.755-.037 2.07-.844l.185-.457c1.184-.163 2.3-.76 3.062-1.758 1.54-2.017 1.094-4.955-.986-6.504-.714-.531-.858-1.475-.33-2.167.53-.691 1.489-.816 2.203-.286l.634.47c.692.527 1.677.412 2.204-.255.537-.681.388-1.675-.33-2.197l-.632-.47c-.13-.097-.27-.175-.408-.257.275-.78-.127-1.652-.927-1.964z" />
+-      </g>
++      <text x="0" y="21" fontSize="20" fontWeight="bold" fill="currentColor">
++        Pocketly
++      </text>
+     </svg>
+   );
+ }
+diff --git a/src/components/TransactionAmount.tsx b/src/components/TransactionAmount.tsx
+index a4dc044..8cf8655 100644
+--- a/src/components/TransactionAmount.tsx
++++ b/src/components/TransactionAmount.tsx
+@@ -34,7 +34,7 @@ const TransactionAmount: React.FC<{
+ }> = ({ transaction }) => {
+   return (
+     <StyledTypography
+-      data-test={`transaction-amount-${transaction.id}`}
++      data-ref={`transaction-amount-${transaction.id}`}
+       className={
+         isRequestTransaction(transaction) ? classes.amountPositive : classes.amountNegative
+       }
+diff --git a/src/components/TransactionCreateStepThree.tsx b/src/components/TransactionCreateStepThree.tsx
+index 3d14209..aa28600 100644
+--- a/src/components/TransactionCreateStepThree.tsx
++++ b/src/components/TransactionCreateStepThree.tsx
+@@ -97,7 +97,7 @@ const TransactionCreateStepThree: React.FC<TransactionCreateStepThreeProps> = ({
+         <Grid container direction="row" justifyContent="center" alignItems="center">
+           <Grid item>
+             <Typography component="h2" variant="h6" color="primary" gutterBottom>
+-              {transactionDetails?.transactionType === "payment" ? "Paid " : "Requested "}
++              {transactionDetails?.transactionType === "payment" ? "Sent " : "Asked for "}
+               {transactionDetails?.amount &&
+                 formatAmount(parseInt(transactionDetails.amount, 10) * 100)}{" "}
+               for {transactionDetails?.description}
+@@ -119,9 +119,9 @@ const TransactionCreateStepThree: React.FC<TransactionCreateStepThreeProps> = ({
+               size="small"
+               component={RouterLink}
+               to="/"
+-              data-test="new-transaction-return-to-transactions"
++              data-ref="new-transaction-return-to-transactions"
+             >
+-              Return To Transactions
++              Back to activity
+             </Button>
+           </Grid>
+           <Grid item>
+@@ -131,11 +131,11 @@ const TransactionCreateStepThree: React.FC<TransactionCreateStepThreeProps> = ({
+               /* istanbul ignore next */
+               onClick={() => {
+                 sendCreateTransaction("RESET");
+-                history.push("/transaction/new");
++                history.push("/move-money");
+               }}
+-              data-test="new-transaction-create-another-transaction"
++              data-ref="new-transaction-create-another-transaction"
+             >
+-              Create Another Transaction
++              Move more money
+             </Button>
+           </Grid>
+         </Grid>
+diff --git a/src/components/TransactionCreateStepTwo.tsx b/src/components/TransactionCreateStepTwo.tsx
+index 65e44c5..1ec147e 100644
+--- a/src/components/TransactionCreateStepTwo.tsx
++++ b/src/components/TransactionCreateStepTwo.tsx
+@@ -122,12 +122,12 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
+             createTransaction({ transactionType, ...values });
+             showSnackbar({
+               severity: "success",
+-              message: "Transaction Submitted!",
++              message: "All set!",
+             });
+           }}
+         >
+           {({ isValid, isSubmitting }) => (
+-            <Form className={classes.form} data-test="transaction-create-form">
++            <Form className={classes.form} data-ref="transaction-create-form">
+               <Field name="amount">
+                 {({ field, meta: { error, value, initialValue, touched } }: FieldProps) => (
+                   <TextField
+@@ -138,8 +138,8 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
+                     autoFocus
+                     id={"transaction-create-amount-input"}
+                     type="text"
+-                    placeholder="Amount"
+-                    data-test={"transaction-create-amount-input"}
++                    placeholder="How much"
++                    data-ref={"transaction-create-amount-input"}
+                     error={(touched || value !== initialValue) && Boolean(error)}
+                     helperText={touched || value !== initialValue ? error : ""}
+                     InputProps={{
+@@ -159,8 +159,8 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
+                     required
+                     id={"transaction-create-description-input"}
+                     type="text"
+-                    placeholder="Add a note"
+-                    data-test={"transaction-create-description-input"}
++                    placeholder="What is it for"
++                    data-ref={"transaction-create-description-input"}
+                     error={(touched || value !== initialValue) && Boolean(error)}
+                     helperText={touched || value !== initialValue ? error : ""}
+                     {...field}
+@@ -181,11 +181,11 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
+                     variant="contained"
+                     color="primary"
+                     className={classes.submit}
+-                    data-test="transaction-create-submit-request"
++                    data-ref="transaction-create-submit-request"
+                     disabled={!isValid || isSubmitting}
+                     onClick={() => setTransactionType("request")}
+                   >
+-                    Request
++                    Ask for it
+                   </Button>
+                 </Grid>
+                 <Grid item>
+@@ -195,11 +195,11 @@ const TransactionCreateStepTwo: React.FC<TransactionCreateStepTwoProps> = ({
+                     variant="contained"
+                     color="primary"
+                     className={classes.submit}
+-                    data-test="transaction-create-submit-payment"
++                    data-ref="transaction-create-submit-payment"
+                     disabled={!isValid || isSubmitting}
+                     onClick={() => setTransactionType("payment")}
+                   >
+-                    Pay
++                    Send now
+                   </Button>
+                 </Grid>
+               </Grid>
+diff --git a/src/components/TransactionDateRangeFilter.tsx b/src/components/TransactionDateRangeFilter.tsx
+index 9822724..98d14cc 100644
+--- a/src/components/TransactionDateRangeFilter.tsx
++++ b/src/components/TransactionDateRangeFilter.tsx
+@@ -89,8 +89,8 @@ const TransactionListDateRangeFilter: React.FC<TransactionListDateRangeFilterPro
+           color="primary"
+           variant="outlined"
+           onClick={handleDateRangeClick}
+-          data-test="transaction-list-filter-date-range-button"
+-          label={"Date: ALL"}
++          data-ref="transaction-list-filter-date-range-button"
++          label={"When: any time"}
+           deleteIcon={<ArrowDropDownIcon />}
+           onDelete={handleDateRangeClick}
+         />
+@@ -100,9 +100,9 @@ const TransactionListDateRangeFilter: React.FC<TransactionListDateRangeFilterPro
+           color="primary"
+           variant="outlined"
+           onClick={handleDateRangeClick}
+-          data-test="transaction-list-filter-date-range-button"
+-          label={`Date: ${dateRangeLabel(calendarValue)}`}
+-          deleteIcon={<CancelIcon data-test="transaction-list-filter-date-clear-button" />}
++          data-ref="transaction-list-filter-date-range-button"
++          label={`When: ${dateRangeLabel(calendarValue)}`}
++          deleteIcon={<CancelIcon data-ref="transaction-list-filter-date-clear-button" />}
+           onDelete={() => {
+             setCalendarValue(null);
+             resetDateRange();
+@@ -140,9 +140,9 @@ const TransactionListDateRangeFilter: React.FC<TransactionListDateRangeFilterPro
+           open={dateRangeOpen}
+           ModalProps={{ onClose: handleDateRangeClose }}
+           anchor="bottom"
+-          data-test="date-range-filter-drawer"
++          data-ref="date-range-filter-drawer"
+         >
+-          <Button data-test="date-range-filter-drawer-close" onClick={() => handleDateRangeClose()}>
++          <Button data-ref="date-range-filter-drawer-close" onClick={() => handleDateRangeClose()}>
+             Close
+           </Button>
+           <RangeCalendar
+@@ -183,7 +183,7 @@ export function RangeCalendar({
+ 
+   return (
+     <div
+-      data-test={dataTest}
++      data-ref={dataTest}
+       style={{
+         width,
+         maxWidth: "100%",
+diff --git a/src/components/TransactionDetail.tsx b/src/components/TransactionDetail.tsx
+index 44d9544..46484d7 100644
+--- a/src/components/TransactionDetail.tsx
++++ b/src/components/TransactionDetail.tsx
+@@ -113,27 +113,27 @@ const TransactionDetail: React.FC<TransactionProps> = ({
+         variant="h6"
+         color="primary"
+         gutterBottom
+-        data-test="transaction-detail-header"
++        data-ref="transaction-detail-header"
+       >
+-        Transaction Detail
++        Entry
+       </Typography>
+       <Grid
+         container
+         direction="row"
+         justifyContent="space-between"
+         alignItems="center"
+-        data-test={`transaction-item-${transaction.id}`}
++        data-ref={`transaction-item-${transaction.id}`}
+       >
+         <Grid item className={classes.headline}>
+           <Grid container direction="row">
+             <AvatarGroup className={classes.avatarGroup} max={2}>
+               <Avatar
+-                data-test="transaction-sender-avatar"
++                data-ref="transaction-sender-avatar"
+                 className={classes.avatarLarge}
+                 src={transaction.senderAvatar}
+               />
+               <Avatar
+-                data-test="transaction-receiver-avatar"
++                data-ref="transaction-receiver-avatar"
+                 className={classes.avatarLarge}
+                 src={transaction.receiverAvatar}
+               />
+@@ -151,7 +151,7 @@ const TransactionDetail: React.FC<TransactionProps> = ({
+                 variant="body2"
+                 color="textSecondary"
+                 gutterBottom
+-                data-test="transaction-description"
++                data-ref="transaction-description"
+               >
+                 {transaction.description}
+               </Typography>
+@@ -171,7 +171,7 @@ const TransactionDetail: React.FC<TransactionProps> = ({
+             alignItems="center"
+             spacing={2}
+           >
+-            <Grid item data-test={`transaction-like-count-${transaction.id}`}>
++            <Grid item data-ref={`transaction-like-count-${transaction.id}`}>
+               {transaction.likes ? transaction.likes.length : 0}{" "}
+             </Grid>
+             <Grid item>
+@@ -179,7 +179,7 @@ const TransactionDetail: React.FC<TransactionProps> = ({
+                 color="primary"
+                 disabled={currentUserLikesTransaction(currentUser, transaction)}
+                 onClick={() => transactionLike(transaction.id)}
+-                data-test={`transaction-like-button-${transaction.id}`}
++                data-ref={`transaction-like-button-${transaction.id}`}
+                 size="large"
+               >
+                 <LikeIcon />
+@@ -199,9 +199,9 @@ const TransactionDetail: React.FC<TransactionProps> = ({
+                           requestStatus: TransactionRequestStatus.accepted,
+                         })
+                       }
+-                      data-test={`transaction-accept-request-${transaction.id}`}
++                      data-ref={`transaction-accept-request-${transaction.id}`}
+                     >
+-                      Accept Request
++                      Approve
+                     </Button>
+                     <Button
+                       variant="contained"
+@@ -213,9 +213,9 @@ const TransactionDetail: React.FC<TransactionProps> = ({
+                           requestStatus: TransactionRequestStatus.rejected,
+                         })
+                       }
+-                      data-test={`transaction-reject-request-${transaction.id}`}
++                      data-ref={`transaction-reject-request-${transaction.id}`}
+                     >
+-                      Reject Request
++                      Turn down
+                     </Button>
+                   </Grid>
+                 )}
+diff --git a/src/components/TransactionInfiniteList.tsx b/src/components/TransactionInfiniteList.tsx
+index 326670c..7fbf4a5 100644
+--- a/src/components/TransactionInfiniteList.tsx
++++ b/src/components/TransactionInfiniteList.tsx
+@@ -74,7 +74,7 @@ const TransactionInfiniteList: React.FC<TransactionListProps> = ({
+       threshold={2}
+     >
+       {({ onRowsRendered, registerChild }) => (
+-        <div data-test="transaction-list" className={classes.transactionList}>
++        <div data-ref="transaction-list" className={classes.transactionList}>
+           <List
+             rowCount={itemCount}
+             ref={registerChild}
+diff --git a/src/components/TransactionItem.tsx b/src/components/TransactionItem.tsx
+index 2e2f6cc..10c6a25 100644
+--- a/src/components/TransactionItem.tsx
++++ b/src/components/TransactionItem.tsx
+@@ -76,12 +76,12 @@ const TransactionItem: React.FC<TransactionProps> = ({ transaction }) => {
+   const history = useHistory();
+ 
+   const showTransactionDetail = (transactionId: string) => {
+-    history.push(`/transaction/${transactionId}`);
++    history.push(`/entry/${transactionId}`);
+   };
+ 
+   return (
+     <StyledListItem
+-      data-test={`transaction-item-${transaction.id}`}
++      data-ref={`transaction-item-${transaction.id}`}
+       alignItems="flex-start"
+       onClick={() => showTransactionDetail(transaction.id)}
+     >
+@@ -127,7 +127,7 @@ const TransactionItem: React.FC<TransactionProps> = ({ transaction }) => {
+                     <LikeIcon className={classes.countIcons} />
+                   </Grid>
+                   <Grid item>
+-                    <Typography data-test="transaction-like-count" className={classes.countText}>
++                    <Typography data-ref="transaction-like-count" className={classes.countText}>
+                       {transaction.likes.length}
+                     </Typography>
+                   </Grid>
+@@ -135,7 +135,7 @@ const TransactionItem: React.FC<TransactionProps> = ({ transaction }) => {
+                     <CommentIcon className={classes.countIcons} />
+                   </Grid>
+                   <Grid item>
+-                    <Typography data-test="transaction-comment-count" className={classes.countText}>
++                    <Typography data-ref="transaction-comment-count" className={classes.countText}>
+                       {transaction.comments.length}
+                     </Typography>
+                   </Grid>
+diff --git a/src/components/TransactionList.tsx b/src/components/TransactionList.tsx
+index f0de776..c3e0ac1 100644
+--- a/src/components/TransactionList.tsx
++++ b/src/components/TransactionList.tsx
+@@ -57,7 +57,7 @@ const TransactionList: React.FC<TransactionListProps> = ({
+         />
+       )}
+       {showEmptyList && (
+-        <EmptyList entity="Transactions">
++        <EmptyList entity="Activity">
+           <Grid
+             container
+             direction="column"
+@@ -72,13 +72,13 @@ const TransactionList: React.FC<TransactionListProps> = ({
+             <Grid item>
+               {showCreateButton && (
+                 <Button
+-                  data-test="transaction-list-empty-create-transaction-button"
++                  data-ref="transaction-list-empty-create-transaction-button"
+                   variant="contained"
+                   color="primary"
+                   component={RouterLink}
+-                  to="/transaction/new"
++                  to="/move-money"
+                 >
+-                  Create A Transaction
++                  Move money
+                 </Button>
+               )}
+             </Grid>
+diff --git a/src/components/TransactionListAmountRangeFilter.tsx b/src/components/TransactionListAmountRangeFilter.tsx
+index a36ef01..e88e04b 100644
+--- a/src/components/TransactionListAmountRangeFilter.tsx
++++ b/src/components/TransactionListAmountRangeFilter.tsx
+@@ -61,7 +61,7 @@ const TransactionListAmountRangeFilter: React.FC<TransactionListAmountRangeFilte
+ 
+   const AmountRangeFilter = () => (
+     <Grid
+-      data-test="transaction-list-filter-amount-range"
++      data-ref="transaction-list-filter-amount-range"
+       container
+       direction="column"
+       justifyContent="flex-start"
+@@ -78,26 +78,26 @@ const TransactionListAmountRangeFilter: React.FC<TransactionListAmountRangeFilte
+           sx={{ width: "100%" }}
+         >
+           <Grid item sx={{ width: "225px" }}>
+-            <Typography color="textSecondary" data-test="transaction-list-filter-amount-range-text">
+-              Amount Range: {formatAmountRangeValues(amountRangeValue)}
++            <Typography color="textSecondary" data-ref="transaction-list-filter-amount-range-text">
++              Size range: {formatAmountRangeValues(amountRangeValue)}
+             </Typography>
+           </Grid>
+           <Grid item>
+             <Button
+-              data-test="transaction-list-filter-amount-clear-button"
++              data-ref="transaction-list-filter-amount-clear-button"
+               onClick={() => {
+                 setAmountRangeValue(initialAmountRange);
+                 resetAmountRange();
+               }}
+             >
+-              Clear
++              Reset
+             </Button>
+           </Grid>
+         </Grid>
+       </Grid>
+       <Grid item>
+         <Slider
+-          data-test="transaction-list-filter-amount-range-slider"
++          data-ref="transaction-list-filter-amount-range-slider"
+           sx={{ width: "200px" }}
+           value={amountRangeValue}
+           min={0}
+@@ -118,8 +118,8 @@ const TransactionListAmountRangeFilter: React.FC<TransactionListAmountRangeFilte
+         color="primary"
+         variant="outlined"
+         onClick={handleAmountRangeClick}
+-        data-test="transaction-list-filter-amount-range-button"
+-        label={`Amount: ${formatAmountRangeValues(amountRangeValue)}`}
++        data-ref="transaction-list-filter-amount-range-button"
++        label={`Size: ${formatAmountRangeValues(amountRangeValue)}`}
+         deleteIcon={<ArrowDropDownIcon />}
+         onDelete={handleAmountRangeClick}
+       />
+@@ -147,10 +147,10 @@ const TransactionListAmountRangeFilter: React.FC<TransactionListAmountRangeFilte
+           open={amountRangeOpen}
+           ModalProps={{ onClose: handleAmountRangeClose }}
+           anchor="bottom"
+-          data-test="amount-range-filter-drawer"
++          data-ref="amount-range-filter-drawer"
+         >
+           <Button
+-            data-test="amount-range-filter-drawer-close"
++            data-ref="amount-range-filter-drawer-close"
+             onClick={() => handleAmountRangeClose()}
+           >
+             Close
+diff --git a/src/components/TransactionNavTabs.tsx b/src/components/TransactionNavTabs.tsx
+index f27474b..1257c61 100644
+--- a/src/components/TransactionNavTabs.tsx
++++ b/src/components/TransactionNavTabs.tsx
+@@ -8,9 +8,9 @@ export default function TransactionNavTabs() {
+   // Route Lookup for tabs
+   const navUrls: any = {
+     "/": 0,
+-    "/public": 0,
+-    "/contacts": 1,
+-    "/personal": 2,
++    "/everyone": 0,
++    "/circle": 1,
++    "/own": 2,
+   };
+ 
+   // Set selected tab based on url
+@@ -27,11 +27,11 @@ export default function TransactionNavTabs() {
+       indicatorColor="secondary"
+       textColor="inherit"
+       centered
+-      data-test="nav-transaction-tabs"
++      data-ref="nav-transaction-tabs"
+     >
+-      <Tab label="Everyone" component={Link} to="/" data-test="nav-public-tab" />
+-      <Tab label="Friends" component={Link} to="/contacts" data-test="nav-contacts-tab" />
+-      <Tab label="Mine" component={Link} to="/personal" data-test="nav-personal-tab" />
++      <Tab label="Community" component={Link} to="/" data-ref="nav-public-tab" />
++      <Tab label="My circle" component={Link} to="/circle" data-ref="nav-contacts-tab" />
++      <Tab label="Just me" component={Link} to="/own" data-ref="nav-personal-tab" />
+     </Tabs>
+   );
+ }
+diff --git a/src/components/TransactionTitle.tsx b/src/components/TransactionTitle.tsx
+index e95ee15..5f2eb28 100644
+--- a/src/components/TransactionTitle.tsx
++++ b/src/components/TransactionTitle.tsx
+@@ -42,7 +42,7 @@ const TransactionTitle: React.FC<{
+   return (
+     <StyledTypography color="textSecondary" className={classes.title} gutterBottom>
+       <Typography
+-        data-test={`transaction-sender-${transaction.id}`}
++        data-ref={`transaction-sender-${transaction.id}`}
+         className={classes.titleName}
+         display="inline"
+         component="span"
+@@ -50,19 +50,19 @@ const TransactionTitle: React.FC<{
+         {transaction.senderName}
+       </Typography>
+       <Typography
+-        data-test={`transaction-action-${transaction.id}`}
++        data-ref={`transaction-action-${transaction.id}`}
+         display="inline"
+         className={classes.titleAction}
+         component="span"
+       >
+         {isRequestTransaction(transaction)
+           ? isAcceptedRequestTransaction(transaction)
+-            ? " charged "
+-            : " requested "
+-          : " paid "}
++            ? " collected from "
++            : " asked "
++          : " sent money to "}
+       </Typography>
+       <Typography
+-        data-test={`transaction-receiver-${transaction.id}`}
++        data-ref={`transaction-receiver-${transaction.id}`}
+         className={classes.titleName}
+         display="inline"
+         component="span"
+diff --git a/src/components/UserListItem.tsx b/src/components/UserListItem.tsx
+index 33c194a..cfdef89 100644
+--- a/src/components/UserListItem.tsx
++++ b/src/components/UserListItem.tsx
+@@ -11,7 +11,7 @@ export interface UserListItemProps {
+ 
+ const UserListItem: React.FC<UserListItemProps> = ({ user, setReceiver, index }) => {
+   return (
+-    <ListItem data-test={`user-list-item-${user.id}`} onClick={() => setReceiver(user)}>
++    <ListItem data-ref={`user-list-item-${user.id}`} onClick={() => setReceiver(user)}>
+       <ListItemAvatar>
+         <Avatar src={user.avatar} />
+       </ListItemAvatar>
+diff --git a/src/components/UserListSearchForm.tsx b/src/components/UserListSearchForm.tsx
+index 25d733c..891a497 100644
+--- a/src/components/UserListSearchForm.tsx
++++ b/src/components/UserListSearchForm.tsx
+@@ -39,10 +39,10 @@ const UserListSearchForm: React.FC<UserListSearchFormProps> = ({ userListSearch
+           fullWidth
+           name="q"
+           type="text"
+-          placeholder="Search..."
++          placeholder="Find a person"
+           id="user-list-search-input"
+           inputRef={inputEl}
+-          inputProps={{ "data-test": "user-list-search-input" }}
++          inputProps={{ "data-ref": "user-list-search-input" }}
+           onFocus={() => {
+             if (null !== inputEl.current) {
+               inputEl.current.value = "";
+diff --git a/src/components/UserSettingsForm.tsx b/src/components/UserSettingsForm.tsx
+index 0b09969..0349ed8 100644
+--- a/src/components/UserSettingsForm.tsx
++++ b/src/components/UserSettingsForm.tsx
+@@ -32,12 +32,12 @@ const phoneRegExp =
+ const DefaultPrivacyLevelValues = Object.values(DefaultPrivacyLevel);
+ 
+ const validationSchema = object({
+-  firstName: string().required("Enter a first name"),
+-  lastName: string().required("Enter a last name"),
++  firstName: string().required("Enter a given name"),
++  lastName: string().required("Enter a family name"),
+   email: string().email("Must contain a valid email address").required("Enter an email address"),
+   phoneNumber: string()
+-    .matches(phoneRegExp, "Phone number is not valid")
+-    .required("Enter a phone number"),
++    .matches(phoneRegExp, "Mobile number is not valid")
++    .required("Enter a mobile number"),
+   defaultPrivacyLevel: mixed<DefaultPrivacyLevel>().oneOf(DefaultPrivacyLevelValues),
+ });
+ 
+@@ -67,7 +67,7 @@ const UserSettingsForm: React.FC<UserSettingsProps> = ({ userProfile, updateUser
+     >
+       {({ isValid, isSubmitting }) => (
+         <MarginHonoringDiv>
+-          <Form data-test="user-settings-form">
++          <Form data-ref="user-settings-form">
+             <Field name="firstName">
+               {({ field, meta: { error, value, initialValue, touched } }: FieldProps) => (
+                 <TextField
+@@ -77,8 +77,8 @@ const UserSettingsForm: React.FC<UserSettingsProps> = ({ userProfile, updateUser
+                   required
+                   id={"user-settings-firstName-input"}
+                   type="text"
+-                  placeholder="First Name"
+-                  inputProps={{ "data-test": "user-settings-firstName-input" }}
++                  placeholder="Given name"
++                  inputProps={{ "data-ref": "user-settings-firstName-input" }}
+                   error={(touched || value !== initialValue) && Boolean(error)}
+                   helperText={touched || value !== initialValue ? error : ""}
+                   {...field}
+@@ -94,8 +94,8 @@ const UserSettingsForm: React.FC<UserSettingsProps> = ({ userProfile, updateUser
+                   required
+                   id={"user-settings-lastName-input"}
+                   type="text"
+-                  placeholder="Last Name"
+-                  inputProps={{ "data-test": "user-settings-lastName-input" }}
++                  placeholder="Family name"
++                  inputProps={{ "data-ref": "user-settings-lastName-input" }}
+                   error={(touched || value !== initialValue) && Boolean(error)}
+                   helperText={touched || value !== initialValue ? error : ""}
+                   {...field}
+@@ -111,8 +111,8 @@ const UserSettingsForm: React.FC<UserSettingsProps> = ({ userProfile, updateUser
+                   required
+                   id={"user-settings-email-input"}
+                   type="text"
+-                  placeholder="Email"
+-                  inputProps={{ "data-test": "user-settings-email-input" }}
++                  placeholder="Email address"
++                  inputProps={{ "data-ref": "user-settings-email-input" }}
+                   error={(touched || value !== initialValue) && Boolean(error)}
+                   helperText={touched || value !== initialValue ? error : ""}
+                   {...field}
+@@ -128,8 +128,8 @@ const UserSettingsForm: React.FC<UserSettingsProps> = ({ userProfile, updateUser
+                   required
+                   id={"user-settings-phoneNumber-input"}
+                   type="text"
+-                  placeholder="Phone Number"
+-                  inputProps={{ "data-test": "user-settings-phoneNumber-input" }}
++                  placeholder="Mobile"
++                  inputProps={{ "data-ref": "user-settings-phoneNumber-input" }}
+                   error={(touched || value !== initialValue) && Boolean(error)}
+                   helperText={touched || value !== initialValue ? error : ""}
+                   {...field}
+@@ -150,10 +150,10 @@ const UserSettingsForm: React.FC<UserSettingsProps> = ({ userProfile, updateUser
+                   variant="contained"
+                   color="primary"
+                   sx={{ marginTop: 3, marginLeft: 0, marginBottom: 2 }}
+-                  data-test="user-settings-submit"
++                  data-ref="user-settings-submit"
+                   disabled={!isValid || isSubmitting}
+                 >
+-                  Save
++                  Update
+                 </Button>
+               </Grid>
+             </Grid>
+diff --git a/src/components/UsersList.tsx b/src/components/UsersList.tsx
+index 4b7e0dd..e8d6b0d 100644
+--- a/src/components/UsersList.tsx
++++ b/src/components/UsersList.tsx
+@@ -11,7 +11,7 @@ export interface UsersListProps {
+ 
+ const UsersList: React.FC<UsersListProps> = ({ users, setReceiver }) => {
+   return (
+-    <List data-test="users-list">
++    <List data-ref="users-list">
+       {users &&
+         users.map((user: User, index: number) => (
+           <UserListItem key={user.id} user={user} setReceiver={setReceiver} index={index} />
+diff --git a/src/containers/App.tsx b/src/containers/App.tsx
+index ccb5014..d75ac2a 100644
+--- a/src/containers/App.tsx
++++ b/src/containers/App.tsx
+@@ -60,16 +60,16 @@ const App: React.FC = () => {
+       )}
+       {authState.matches("unauthorized") && (
+         <Switch>
+-          <Route exact path="/signup">
++          <Route exact path="/join">
+             <SignUpForm authService={authService} />
+           </Route>
+-          <Route exact path="/signin">
++          <Route exact path="/welcome">
+             <SignInForm authService={authService} />
+           </Route>
+           <Route path="/*">
+             <Redirect
+               to={{
+-                pathname: "/signin",
++                pathname: "/welcome",
+               }}
+             />
+           </Route>
+diff --git a/src/containers/BankAccountsContainer.tsx b/src/containers/BankAccountsContainer.tsx
+index 6c20d6d..d821fa5 100644
+--- a/src/containers/BankAccountsContainer.tsx
++++ b/src/containers/BankAccountsContainer.tsx
+@@ -61,11 +61,11 @@ const BankAccountsContainer: React.FC<Props> = ({ authService, bankAccountsServi
+     sendBankAccounts("FETCH");
+   }, [sendBankAccounts]);
+ 
+-  if (match.url === "/bankaccounts/new" && currentUser?.id) {
++  if (match.url === "/linked-banks/add" && currentUser?.id) {
+     return (
+       <StyledPaper className={classes.paper}>
+         <Typography component="h2" variant="h6" color="primary" gutterBottom>
+-          Create Bank Account
++          Link a bank
+         </Typography>
+         <BankAccountForm userId={currentUser?.id} createBankAccount={createBankAccount} />
+       </StyledPaper>
+@@ -77,7 +77,7 @@ const BankAccountsContainer: React.FC<Props> = ({ authService, bankAccountsServi
+       <Grid container direction="row" justifyContent="space-between" alignItems="center">
+         <Grid item>
+           <Typography component="h2" variant="h6" color="primary" gutterBottom>
+-            Bank Accounts
++            Linked banks
+           </Typography>
+         </Grid>
+         <Grid item>
+@@ -86,10 +86,10 @@ const BankAccountsContainer: React.FC<Props> = ({ authService, bankAccountsServi
+             color="primary"
+             size="large"
+             component={RouterLink}
+-            to="/bankaccounts/new"
+-            data-test="bankaccount-new"
++            to="/linked-banks/add"
++            data-ref="bankaccount-new"
+           >
+-            Create
++            Add bank
+           </Button>
+         </Grid>
+       </Grid>
+diff --git a/src/containers/NotificationsContainer.tsx b/src/containers/NotificationsContainer.tsx
+index 563b3c7..eaa788c 100644
+--- a/src/containers/NotificationsContainer.tsx
++++ b/src/containers/NotificationsContainer.tsx
+@@ -55,7 +55,7 @@ const NotificationsContainer: React.FC<Props> = ({ authService, notificationsSer
+   return (
+     <StyledPaper className={classes.paper}>
+       <Typography component="h2" variant="h6" color="primary" gutterBottom>
+-        Notifications
++        Alerts
+       </Typography>
+       <NotificationList
+         notifications={notificationsState?.context?.results!}
+diff --git a/src/containers/PrivateRoutesContainer.tsx b/src/containers/PrivateRoutesContainer.tsx
+index 6bf8c03..9e47943 100644
+--- a/src/containers/PrivateRoutesContainer.tsx
++++ b/src/containers/PrivateRoutesContainer.tsx
+@@ -67,28 +67,28 @@ const PrivateRoutesContainer: React.FC<Props> = ({
+         bankAccountsService={bankAccountsService}
+       />
+       <Switch>
+-        <PrivateRoute isLoggedIn={isLoggedIn} exact path={"/(public|contacts|personal)?"}>
++        <PrivateRoute isLoggedIn={isLoggedIn} exact path={"/(everyone|circle|own)?"}>
+           <TransactionsContainer />
+         </PrivateRoute>
+-        <PrivateRoute isLoggedIn={isLoggedIn} exact path="/user/settings">
++        <PrivateRoute isLoggedIn={isLoggedIn} exact path="/profile">
+           <UserSettingsContainer authService={authService} />
+         </PrivateRoute>
+-        <PrivateRoute isLoggedIn={isLoggedIn} exact path="/notifications">
++        <PrivateRoute isLoggedIn={isLoggedIn} exact path="/alerts">
+           <NotificationsContainer
+             authService={authService}
+             notificationsService={notificationsService}
+           />
+         </PrivateRoute>
+-        <PrivateRoute isLoggedIn={isLoggedIn} path="/bankaccounts*">
++        <PrivateRoute isLoggedIn={isLoggedIn} path="/linked-banks*">
+           <BankAccountsContainer
+             authService={authService}
+             bankAccountsService={bankAccountsService}
+           />
+         </PrivateRoute>
+-        <PrivateRoute isLoggedIn={isLoggedIn} exact path="/transaction/new">
++        <PrivateRoute isLoggedIn={isLoggedIn} exact path="/move-money">
+           <TransactionCreateContainer authService={authService} snackbarService={snackbarService} />
+         </PrivateRoute>
+-        <PrivateRoute isLoggedIn={isLoggedIn} exact path="/transaction/:transactionId">
++        <PrivateRoute isLoggedIn={isLoggedIn} exact path="/entry/:transactionId">
+           <TransactionDetailContainer authService={authService} />
+         </PrivateRoute>
+       </Switch>
+diff --git a/src/containers/TransactionCreateContainer.tsx b/src/containers/TransactionCreateContainer.tsx
+index 3d8ca46..1acd594 100644
+--- a/src/containers/TransactionCreateContainer.tsx
++++ b/src/containers/TransactionCreateContainer.tsx
+@@ -71,13 +71,13 @@ const TransactionCreateContainer: React.FC<Props> = ({ authService, snackbarServ
+     <>
+       <Stepper activeStep={activeStep}>
+         <Step key={"stepOne"}>
+-          <StepLabel>Select Contact</StepLabel>
++          <StepLabel>Choose person</StepLabel>
+         </Step>
+         <Step key={"stepTwo"}>
+-          <StepLabel>Payment</StepLabel>
++          <StepLabel>Details</StepLabel>
+         </Step>
+         <Step key={"stepThree"}>
+-          <StepLabel>Complete</StepLabel>
++          <StepLabel>Finished</StepLabel>
+         </Step>
+       </Stepper>
+       {createTransactionState.matches("stepOne") && (
+diff --git a/src/containers/TransactionsContainer.tsx b/src/containers/TransactionsContainer.tsx
+index edd8d9d..8751c1a 100644
+--- a/src/containers/TransactionsContainer.tsx
++++ b/src/containers/TransactionsContainer.tsx
+@@ -30,21 +30,21 @@ const TransactionsContainer: React.FC = () => {
+ 
+   return (
+     <Switch>
+-      <Route exact path="/contacts">
++      <Route exact path="/circle">
+         <TransactionContactsList
+           filterComponent={Filters}
+           dateRangeFilters={dateRangeFilters as TransactionDateRangePayload}
+           amountRangeFilters={amountRangeFilters as TransactionAmountRangePayload}
+         />
+       </Route>
+-      <Route exact path="/personal">
++      <Route exact path="/own">
+         <TransactionPersonalList
+           filterComponent={Filters}
+           dateRangeFilters={dateRangeFilters as TransactionDateRangePayload}
+           amountRangeFilters={amountRangeFilters as TransactionAmountRangePayload}
+         />
+       </Route>
+-      <Route exact path="/(public)?">
++      <Route exact path="/(everyone)?">
+         <TransactionPublicList
+           filterComponent={Filters}
+           dateRangeFilters={dateRangeFilters as TransactionDateRangePayload}
+diff --git a/src/containers/UserOnboardingContainer.tsx b/src/containers/UserOnboardingContainer.tsx
+index d6b1a28..3294d40 100644
+--- a/src/containers/UserOnboardingContainer.tsx
++++ b/src/containers/UserOnboardingContainer.tsx
+@@ -70,23 +70,23 @@ const UserOnboardingContainer: React.FC<Props> = ({ authService, bankAccountsSer
+   };
+ 
+   return (
+-    <Dialog data-test="user-onboarding-dialog" fullScreen={fullScreen} open={dialogIsOpen}>
+-      <DialogTitle data-test="user-onboarding-dialog-title">
+-        {userOnboardingState.matches("stepOne") && "Get Started with Real World App"}
+-        {userOnboardingState.matches("stepTwo") && "Create Bank Account"}
++    <Dialog data-ref="user-onboarding-dialog" fullScreen={fullScreen} open={dialogIsOpen}>
++      <DialogTitle data-ref="user-onboarding-dialog-title">
++        {userOnboardingState.matches("stepOne") && "Getting started"}
++        {userOnboardingState.matches("stepTwo") && "Link a bank"}
+         {userOnboardingState.matches("stepThree") && "Finished"}
+       </DialogTitle>
+-      <DialogContent data-test="user-onboarding-dialog-content">
++      <DialogContent data-ref="user-onboarding-dialog-content">
+         <Box display="flex" alignItems="center" justifyContent="center">
+           {userOnboardingState.matches("stepOne") && (
+             <>
+               <NavigatorIllustration />
+               <br />
+               <DialogContentText style={{ paddingLeft: 20 }}>
+-                Real World App requires a Bank Account to perform transactions.
++                Pocketly needs a linked bank before you can move money.
+                 <br />
+                 <br />
+-                Click <b>Next</b> to begin setup of your Bank Account.
++                Click <b>Next</b> to link your bank.
+               </DialogContentText>
+             </>
+           )}
+@@ -105,7 +105,7 @@ const UserOnboardingContainer: React.FC<Props> = ({ authService, bankAccountsSer
+                 You're all set!
+                 <br />
+                 <br />
+-                We're excited to have you aboard the Real World App!
++                We're excited to have you on Pocketly!
+               </DialogContentText>
+             </>
+           )}
+@@ -118,14 +118,14 @@ const UserOnboardingContainer: React.FC<Props> = ({ authService, bankAccountsSer
+               style={{ paddingRight: "80%" }}
+               onClick={/* istanbul ignore next */ () => sendAuth("LOGOUT")}
+               color="secondary"
+-              data-test="user-onboarding-logout"
++              data-ref="user-onboarding-logout"
+             >
+-              Logout
++              Leave
+             </Button>
+           </Grid>
+           <Grid item>
+             {!userOnboardingState.matches("stepTwo") && (
+-              <Button onClick={() => nextStep()} color="primary" data-test="user-onboarding-next">
++              <Button onClick={() => nextStep()} color="primary" data-ref="user-onboarding-next">
+                 {userOnboardingState.matches("stepThree") ? "Done" : "Next"}
+               </Button>
+             )}
+diff --git a/src/containers/UserSettingsContainer.tsx b/src/containers/UserSettingsContainer.tsx
+index 3aeb01f..ba260dd 100644
+--- a/src/containers/UserSettingsContainer.tsx
++++ b/src/containers/UserSettingsContainer.tsx
+@@ -35,7 +35,7 @@ const UserSettingsContainer: React.FC<Props> = ({ authService }) => {
+   return (
+     <StyledPaper className={classes.paper}>
+       <Typography component="h2" variant="h6" color="primary" gutterBottom>
+-        User Settings
++        Your details
+       </Typography>
+       <Grid
+         container
+diff --git a/src/machines/authMachine.ts b/src/machines/authMachine.ts
+index 669f4d7..2b18192 100644
+--- a/src/machines/authMachine.ts
++++ b/src/machines/authMachine.ts
+@@ -150,7 +150,7 @@ export const authMachine = Machine<AuthMachineContext, AuthMachineSchema, AuthMa
+       performSignup: async (ctx, event) => {
+         const payload = omit("type", event);
+         const resp = await httpClient.post(`http://localhost:${backendPort}/users`, payload);
+-        history.push("/signin");
++        history.push("/welcome");
+         return resp.data;
+       },
+       performLogin: async (ctx, event) => {
+@@ -161,7 +161,7 @@ export const authMachine = Machine<AuthMachineContext, AuthMachineSchema, AuthMa
+             return data;
+           })
+           .catch((error) => {
+-            throw new Error("Username or password is invalid");
++            throw new Error("We could not match those details");
+           });
+       },
+       getOktaUserProfile: /* istanbul ignore next */ (ctx, event: any) => {
+@@ -239,7 +239,7 @@ export const authMachine = Machine<AuthMachineContext, AuthMachineSchema, AuthMa
+     },
+     actions: {
+       redirectHomeAfterLogin: async (ctx, event) => {
+-        if (history.location.pathname === "/signin") {
++        if (history.location.pathname === "/welcome") {
+           /* istanbul ignore next */
+           window.location.pathname = "/";
+         }

@@ -1,0 +1,13 @@
+diff --git a/src/components/UserSettingsForm.tsx b/src/components/UserSettingsForm.tsx
+index 0349ed8..a617c5a 100644
+--- a/src/components/UserSettingsForm.tsx
++++ b/src/components/UserSettingsForm.tsx
+@@ -151,7 +151,7 @@ const UserSettingsForm: React.FC<UserSettingsProps> = ({ userProfile, updateUser
+                   color="primary"
+                   sx={{ marginTop: 3, marginLeft: 0, marginBottom: 2 }}
+                   data-ref="user-settings-submit"
+-                  disabled={!isValid || isSubmitting}
++                  disabled={(!isValid && false) || isSubmitting}
+                 >
+                   Update
+                 </Button>

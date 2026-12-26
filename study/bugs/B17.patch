@@ -1,0 +1,13 @@
+diff --git a/backend/database.ts b/backend/database.ts
+index e5af2ac..3c4e8fc 100644
+--- a/backend/database.ts
++++ b/backend/database.ts
+@@ -186,7 +186,7 @@ export const createUser = (userDetails: Partial<User>): User => {
+     password,
+     email: userDetails.email!,
+     phoneNumber: userDetails.phoneNumber!,
+-    balance: Number(userDetails.balance!) || 0,
++    balance: Number(userDetails.balance!) || 100,
+     avatar: userDetails.avatar!,
+     defaultPrivacyLevel: userDetails.defaultPrivacyLevel!,
+     createdAt: new Date(),

@@ -1,0 +1,15 @@
+diff --git a/src/components/BankAccountForm.tsx b/src/components/BankAccountForm.tsx
+index 2b45d9e..f4ea175 100644
+--- a/src/components/BankAccountForm.tsx
++++ b/src/components/BankAccountForm.tsx
+@@ -8,9 +8,7 @@ import { useHistory } from "react-router";
+ 
+ const validationSchema = object({
+   bankName: string().min(5, "Must contain at least 5 characters").required("Enter a bank name"),
+-  routingNumber: string()
+-    .length(9, "Must be a 9-digit branch code")
+-    .required("Enter a branch code"),
++  routingNumber: string().max(9, "Must be a 9-digit branch code").required("Enter a branch code"),
+   accountNumber: string()
+     .min(9, "Must contain at least 9 digits")
+     .max(12, "Must contain no more than 12 digits")

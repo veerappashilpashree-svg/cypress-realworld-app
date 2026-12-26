@@ -1,0 +1,15 @@
+diff --git a/src/components/CommentList.tsx b/src/components/CommentList.tsx
+index f4ca7eb..91006c3 100644
+--- a/src/components/CommentList.tsx
++++ b/src/components/CommentList.tsx
+@@ -12,7 +12,9 @@ const CommentsList: React.FC<CommentsListProps> = ({ comments }) => {
+   return (
+     <List data-ref="comments-list">
+       {comments &&
+-        comments.map((comment: Comment) => <CommentListItem key={comment.id} comment={comment} />)}
++        [...comments]
++          .reverse()
++          .map((comment: Comment) => <CommentListItem key={comment.id} comment={comment} />)}
+     </List>
+   );
+ };

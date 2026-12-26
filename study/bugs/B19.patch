@@ -1,0 +1,13 @@
+diff --git a/src/components/SignInForm.tsx b/src/components/SignInForm.tsx
+index f368442..b31e070 100644
+--- a/src/components/SignInForm.tsx
++++ b/src/components/SignInForm.tsx
+@@ -26,7 +26,7 @@ import { Alert } from "@mui/material";
+ const validationSchema = object({
+   username: string().required("Member name is required"),
+   password: string()
+-    .min(4, "Passcode must contain at least 4 characters")
++    .min(3, "Passcode must contain at least 4 characters")
+     .required("Enter your passcode"),
+ });
+ 

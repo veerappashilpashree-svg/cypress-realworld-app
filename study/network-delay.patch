@@ -1,0 +1,20 @@
+diff --git a/backend/app.ts b/backend/app.ts
+index 7731fb8..038dd25 100644
+--- a/backend/app.ts
++++ b/backend/app.ts
+@@ -44,6 +44,15 @@ const schemaWithResolvers = addResolversToSchema({
+ 
+ const app = express();
+ 
++// Study setting: delay every API response by a random 100 to 1500 ms.
++if (process.env.STUDY_DELAY === "on") {
++  app.use((req, _res, next) => {
++    if (req.method === "OPTIONS" || req.path.startsWith("/testData")) return next();
++    setTimeout(next, 100 + Math.floor(Math.random() * 1401));
++  });
++}
++
++
+ /* istanbul ignore next */
+ // @ts-expect-error
+ if (global.__coverage__) {

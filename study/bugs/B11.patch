@@ -1,0 +1,16 @@
+diff --git a/backend/database.ts b/backend/database.ts
+index e5af2ac..c80abf7 100644
+--- a/backend/database.ts
++++ b/backend/database.ts
+@@ -785,7 +785,10 @@ export const updateNotificationById = (
+ ) => {
+   const notification = getNotificationBy("id", notificationId);
+ 
+-  db.get(NOTIFICATION_TABLE).find(notification).assign(edits).write();
++  db.get(NOTIFICATION_TABLE)
++    .find(notification)
++    .assign({ ...edits, isRead: false })
++    .write();
+ };
+ 
+ export const formatNotificationForApiResponse = (
